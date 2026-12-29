@@ -234,6 +234,7 @@
     <Compile Include="Models\PilotLinkPolicyTest.cs" />
     <Compile Include="Controllers\LanguageControllerTest.cs" />
     <Compile Include="Integration\AvailableDatesCacheTest.cs" />
+    <Compile Include="Integration\ChangeLogLoadTest.cs" />
     <Compile Include="Integration\DemoTrainingSeederTest.cs" />
     <Compile Include="Integration\FlightChangeWindowTest.cs" />
     <Compile Include="Integration\FlightActionTest.cs" />

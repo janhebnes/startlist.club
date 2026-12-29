@@ -110,5 +110,20 @@ namespace FlightJournal.Web.Models.Report
                                       || (f.PilotBackseat != null && f.PilotBackseat.ClubId == clubId)
                                       || (f.Betaler != null && f.Betaler.ClubId == clubId));
         }
+
+        /// <summary>The same club filter for the change log.</summary>
+        public static IQueryable<FlightVersionHistory> WhereClub(IQueryable<FlightVersionHistory> versions, ReportClubFilter club)
+        {
+            if (club.IsUnfiltered)
+                return versions;
+
+            var clubId = club.ClubId;
+            var locationId = club.LocationId;
+            return versions.Where(v => v.StartedFromId == locationId
+                                       || v.LandedOnId == locationId
+                                       || (v.Pilot != null && v.Pilot.ClubId == clubId)
+                                       || (v.PilotBackseat != null && v.PilotBackseat.ClubId == clubId)
+                                       || (v.Betaler != null && v.Betaler.ClubId == clubId));
+        }
     }
 }

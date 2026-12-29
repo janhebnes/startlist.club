@@ -472,6 +472,7 @@
     <Compile Include="Migrations\FlightContext\202610241309473_TrainingFlightAnnotations extended with index IX_TrainingFlightAnnotations_FlightId.Designer.cs">
       <DependentUpon>202610241309473_TrainingFlightAnnotations extended with index IX_TrainingFlightAnnotations_FlightId.cs</DependentUpon>
     </Compile>
+    <Compile Include="Models\ChangeLogLoader.cs" />
     <Compile Include="Models\ChartData.cs" />
     <Compile Include="Models\Export\TrainingFlightExportValidator.cs" />
     <Compile Include="Models\Export\TrainingFlightHistoryExportViewModels.cs" />

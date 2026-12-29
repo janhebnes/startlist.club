@@ -7,6 +7,7 @@ using FlightJournal.Web.Extensions;
 using FlightJournal.Web.Filters;
 using FlightJournal.Web.Hubs;
 using FlightJournal.Web.Models;
+using FlightJournal.Web.Models.Report;
 using Microsoft.Ajax.Utilities;
 using Microsoft.ApplicationInsights;
 using Microsoft.ApplicationInsights.DataContracts;
@@ -55,25 +56,7 @@ namespace FlightJournal.Web.Controllers
         [FlightListAccess(SignedOut = SignedOutVisitor.SignIn)]
         public ViewResult History(int? skip, int? take, int? locationid)
         {
-            ViewBag.Skip = skip.HasValue ? skip.Value : 0;
-            ViewBag.Take = take.HasValue ? take.Value : 100;
-            ViewBag.LocationId = locationid.HasValue ? locationid.Value : 0;
-            ViewBag.FilterLocationId = new SelectList(this.db.Locations, "LocationId", "Name", ViewBag.LocationId);
-
-            // Custom inline Club filtering for allowing maximum performance
-            // A copy of the logic in Flight.IsCurrent(Flight arg) 
-            var flightshistory =
-                this.db.FlightVersions.Where(s => !locationid.HasValue || (s.LandedOn.LocationId == locationid.Value || s.StartedFrom.LocationId == locationid.Value))
-                        .Include("Plane").Include("StartedFrom").Include("LandedOn").Include("Pilot").Include("PilotBackseat").Include("Betaler")
-                .Where(f => ClubController.CurrentClub.ShortName == null
-                    || f.StartedFromId == ClubController.CurrentClub.LocationId
-                    || f.LandedOnId == ClubController.CurrentClub.LocationId
-                    || (f.Pilot != null && f.Pilot.ClubId == ClubController.CurrentClub.ClubId)
-                    || (f.PilotBackseat != null && f.PilotBackseat.ClubId == ClubController.CurrentClub.ClubId)
-                    || (f.Betaler != null && f.Betaler.ClubId == ClubController.CurrentClub.ClubId))
-                 .OrderByDescending(s => s.Created).Skip((skip.HasValue ? skip.Value : 0)).Take((take.HasValue ? take.Value : 100));
-
-            return View(flightshistory);
+            return View(ChangeLogLoader.Load(this.db, ReportClubFilter.From(ClubController.CurrentClub), locationid, skip, take));
         }
 
         [FlightListAccess]
