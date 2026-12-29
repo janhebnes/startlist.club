@@ -51,7 +51,8 @@ namespace FlightJournal.Tests.Configuration
             ["TrainingProgramAdmin/_PartialTrainingProgram.cshtml"] = 1,
             ["TrainingProgramAdmin/_PartialTrainingProgramReadonly.cshtml"] = 1,
             ["TrainingStatus/Index.cshtml"] = 7,
-            ["TrainingStatus/PilotStatusDetails.cshtml"] = 2
+            ["TrainingStatus/PilotStatusDetails.cshtml"] = 2,
+            ["UsersAdmin/ClubManagers.cshtml"] = 1
         };
 
         private static string ViewFolder =>
