@@ -2066,3 +2066,24 @@ msgstr ""
 #, csharp-format
 msgid "Membership ended {0} ({1})"
 msgstr ""
+
+#: FlightJournal.Web\Models\AdminViewModels.cs
+msgid "User name"
+msgstr ""
+
+#: FlightJournal.Web\Views\UsersAdmin\Edit.cshtml
+msgid "By setting this mark you vouch that the address belongs to the person."
+msgstr ""
+
+#: FlightJournal.Web\Views\UsersAdmin\Create.cshtml
+msgid "By creating the account you vouch that the address belongs to the person."
+msgstr ""
+
+#: FlightJournal.Web\Models\RoleGrantPolicy.cs
+#: FlightJournal.Web\Views\UsersAdmin\Edit.cshtml
+msgid "This account signs in by SMS and can't have a role. Give the role to the person's own account with an e-mail address. If there is none, create one."
+msgstr ""
+
+#: FlightJournal.Web\Models\RoleGrantPolicy.cs
+msgid "An account with a role must have a verified address. Set the mark if you know that the address belongs to the person, or remove the roles."
+msgstr ""

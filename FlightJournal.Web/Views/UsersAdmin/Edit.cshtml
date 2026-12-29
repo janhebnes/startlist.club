@@ -16,21 +16,47 @@
         <legend>@_("Edit user")</legend>
         @Html.HiddenFor(model => model.Id)
 
-        <div class="editor-label">
-            @Html.LabelFor(model => model.Email)
-        </div>
-        <div class="editor-field">
-            @Html.TextBoxFor(model => model.Email, new { @type = "email", placeholder = "email@email.com", @class = "form-control" })
-            @Html.ValidationMessageFor(model => model.Email)
-        </div>
+        @if (Model.SignsInBySms)
+        {
+            <p class="help-block">@_("This account signs in by SMS and can't have a role. Give the role to the person's own account with an e-mail address. If there is none, create one.")</p>
+            <div class="editor-label">
+                @Html.LabelFor(model => model.UserName)
+            </div>
+            <div class="editor-field">
+                @Model.UserName
+            </div>
+            <div class="editor-label">
+                @Html.LabelFor(model => model.Email)
+            </div>
+            <div class="editor-field">
+                @Model.Email
+            </div>
+            <div class="editor-label">
+                @Html.LabelFor(model => model.EmailConfirmed)
+            </div>
+            <div class="editor-field">
+                <input type="checkbox" checked="@Model.EmailConfirmed" disabled="disabled" />
+            </div>
+        }
+        else
+        {
+            <div class="editor-label">
+                @Html.LabelFor(model => model.Email)
+            </div>
+            <div class="editor-field">
+                @Html.TextBoxFor(model => model.Email, new { @type = "email", placeholder = "email@email.com", @class = "form-control" })
+                @Html.ValidationMessageFor(model => model.Email)
+            </div>
 
-        <div class="editor-label">
-            @Html.LabelFor(model => model.EmailConfirmed)
-        </div>
-        <div class="editor-field">
-            @Html.CheckBoxFor(m => m.EmailConfirmed)
-            @Html.ValidationMessageFor(model => model.EmailConfirmed)
-        </div>
+            <div class="editor-label">
+                @Html.LabelFor(model => model.EmailConfirmed)
+            </div>
+            <div class="editor-field">
+                @Html.CheckBoxFor(m => m.EmailConfirmed)
+                @Html.ValidationMessageFor(model => model.EmailConfirmed)
+                <p class="help-block">@_("By setting this mark you vouch that the address belongs to the person.")</p>
+            </div>
+        }
 
         <div class="editor-label">
             @Html.LabelFor(model => model.RolesList)
@@ -47,7 +73,7 @@
             <div class="editor-field">
                 <blockquote class="blockquote" style="display:inline-block">
                     <p class="mb-0">
-                        <input class="form-check-input" type="checkbox" name="SelectedRole" value="@item.Value" checked="@item.Selected" id="@item.Value" />
+                        <input class="form-check-input" type="checkbox" name="SelectedRole" value="@item.Value" checked="@item.Selected" disabled="@(Model.SignsInBySms && !item.Selected)" id="@item.Value" />
                         @item.Value
                     </p>
                     <footer class="blockquote-footer">
@@ -71,7 +97,8 @@
 
         <p style="margin-top: 30px">
             <div class="btn-group">
-                <input type="submit" value="@_("Save")" class="btn btn-primary" />
+                @* The server validates. The browser must not stop roles from being removed from an account with an old invalid address *@
+                <input type="submit" value="@_("Save")" class="btn btn-primary" formnovalidate="formnovalidate" />
                 <a href="javascript:window.history.back();" class="btn btn-default">@_("Back")</a>
             </div>
         </p>
@@ -84,4 +111,11 @@
 
 @section Scripts {
     @Scripts.Render("~/bundles/jqueryval")
+    <script type="text/javascript">
+        // A new address must be marked again on purpose
+        $("#Email").on("input", function () {
+            if ($.trim(this.value).toLowerCase() !== $.trim(this.defaultValue).toLowerCase())
+                $("#EmailConfirmed").prop("checked", false);
+        });
+    </script>
 }

@@ -27,5 +27,12 @@ namespace FlightJournal.Web.Models
 
         [LocalizedDisplayName("Roles")]
         public IEnumerable<SelectListItem> RolesList { get; set; }
+
+        /// <summary>Shown only, never posted.</summary>
+        [LocalizedDisplayName("User name")]
+        public string UserName { get; set; }
+
+        /// <summary>An SMS account: everything is shown, but only roles can be changed, and only removed.</summary>
+        public bool SignsInBySms { get; set; }
     }
 }

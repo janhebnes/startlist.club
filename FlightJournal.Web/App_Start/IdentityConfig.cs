@@ -144,6 +144,23 @@ namespace FlightJournal.Web.Models
             await base.SendEmailAsync(userId, subject, body);
         }
 
+        /// <summary>Null when the account can have a role, otherwise the refusal. Every method that adds a role asks here.</summary>
+        private static IdentityResult RoleRefusal(ApplicationUser user)
+        {
+            var answer = user == null ? RoleGrant.Allowed : RoleGrantPolicy.For(user);
+            return answer == RoleGrant.Allowed ? null : IdentityResult.Failed(RoleGrantPolicy.Text(answer));
+        }
+
+        public override async Task<IdentityResult> AddToRoleAsync(string userId, string role)
+        {
+            return RoleRefusal(await FindByIdAsync(userId)) ?? await base.AddToRoleAsync(userId, role);
+        }
+
+        public override async Task<IdentityResult> AddToRolesAsync(string userId, params string[] roles)
+        {
+            return RoleRefusal(await FindByIdAsync(userId)) ?? await base.AddToRolesAsync(userId, roles);
+        }
+
         /// <summary>
         /// Method to add user to multiple roles
         /// </summary>
@@ -152,27 +169,46 @@ namespace FlightJournal.Web.Models
         /// <returns></returns>
         public virtual async Task<IdentityResult> AddUserToRolesAsync(string userId, IList<string> roles)
         {
-            var userRoleStore = (IUserRoleStore<ApplicationUser, string>)Store;
-
-            var user = await FindByIdAsync(userId).ConfigureAwait(false);
+            var user = await FindByIdAsync(userId);
             if (user == null)
             {
                 throw new InvalidOperationException("Invalid user Id");
             }
 
-            var userRoles = await userRoleStore.GetRolesAsync(user).ConfigureAwait(false);
-            // Add user to each role using UserRoleStore
-            foreach (var role in roles.Where(role => !userRoles.Contains(role)))
-            {
-                await userRoleStore.AddToRoleAsync(user, role).ConfigureAwait(false);
-            }
-
-            // Call update once when all roles are added
-            return await UpdateAsync(user).ConfigureAwait(false);
+            return await UpdateWithRolesAsync(user, roles, new string[0]);
         }
 
         /// <summary>
-        /// Remove user from multiple roles
+        /// Saves the changes to an account together with its roles, all or nothing. Refused when the account would end with a role
+        /// that <see cref="RoleGrantPolicy"/> doesn't allow.
+        /// </summary>
+        public virtual async Task<IdentityResult> UpdateWithRolesAsync(ApplicationUser user, IList<string> rolesToAdd, IList<string> rolesToRemove)
+        {
+            var userRoleStore = (IUserRoleStore<ApplicationUser, string>)Store;
+            var userRoles = await userRoleStore.GetRolesAsync(user);
+
+            if (userRoles.Except(rolesToRemove).Union(rolesToAdd).Any())
+            {
+                var refusal = RoleRefusal(user);
+                if (refusal != null)
+                    return refusal;
+            }
+
+            foreach (var role in rolesToRemove.Where(userRoles.Contains))
+            {
+                await userRoleStore.RemoveFromRoleAsync(user, role);
+            }
+            foreach (var role in rolesToAdd.Where(role => !userRoles.Contains(role)))
+            {
+                await userRoleStore.AddToRoleAsync(user, role);
+            }
+
+            // Call update once when all roles are changed
+            return await UpdateAsync(user);
+        }
+
+        /// <summary>
+        /// Remove user from multiple roles. Always possible, so the address of the account is not validated.
         /// </summary>
         /// <param name="userId">user id</param>
         /// <param name="roles">list of role names</param>
@@ -194,8 +230,9 @@ namespace FlightJournal.Web.Models
                 await userRoleStore.RemoveFromRoleAsync(user, role).ConfigureAwait(false);
             }
 
-            // Call update once when all roles are removed
-            return await UpdateAsync(user).ConfigureAwait(false);
+            // Save once when all roles are removed
+            await Store.UpdateAsync(user).ConfigureAwait(false);
+            return IdentityResult.Success;
         }
     }
 
