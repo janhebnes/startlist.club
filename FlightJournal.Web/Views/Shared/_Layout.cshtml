@@ -58,7 +58,7 @@
                     {
                         <li>@Html.ActionLink(_("Day Report") + " (" + Request.Pilot().Club.ShortName + ")", "Index", "Report", new { club = Request.Pilot().Club.ShortName }, null)</li>
                     }
-                    @if (Request.IsAuthenticated)
+                    @if (MemberAccess.CanSeeFlightLists(Context))
                     {
                         if (Request.IsClub())
                         {

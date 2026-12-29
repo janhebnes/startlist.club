@@ -1,7 +1,14 @@
 ﻿@{
-    ViewBag.Title = "Pilot Not Found";
+    ViewBag.Title = _("This page is for active members of a club");
 }
 
-<h2>Pilot Not Found</h2>
-
-@*@Html.Action("Report")*@
+<h2>@ViewBag.Title</h2>
+<p>
+    @_("Your account is not linked to an active pilot profile. The link is made with the e-mail address or phone number your club has registered for you.")
+</p>
+<p>
+    @Html.ActionLink(_("Link your account to a pilot profile"), "ManagePilotBinding", "Manage", null, new { @class = "btn btn-primary" })
+</p>
+<p>
+    @_("If that doesn't work, ask your club to check the registered e-mail address, phone number and exit date.")
+</p>

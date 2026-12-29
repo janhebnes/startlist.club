@@ -111,6 +111,12 @@
     </div>
 </div>
 <br class="clearfix" />
+@if (!Request.IsAuthenticated && Request.IsClub())
+{
+    <p class="hidden-print">
+        <a href="@Url.Action("Login", "Account", new { returnUrl = Url.Action("Grid", "Flight", new { club = Request.Club().ShortName }) })" class="btn btn-primary"><span class="fa fa-sign-in"></span> @_("Sign in to open the start list")</a>
+    </p>
+}
 @if (Model.Flights.Any())
 {
     if (Model.DistinctLocations.Count() > 1)

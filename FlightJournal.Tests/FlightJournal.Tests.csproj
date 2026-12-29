@@ -221,6 +221,8 @@
     <Compile Include="Configuration\ViewOutputConventionTest.cs" />
     <Compile Include="Controllers\AboutControllerTest.cs" />
     <Compile Include="Controllers\TrainingLogControllerSecurityTest.cs" />
+    <Compile Include="Filters\FlightListAccessAttributeTest.cs" />
+    <Compile Include="Models\MemberAccessTest.cs" />
     <Compile Include="Filters\ValidateJsonAntiForgeryTokenAttributeTest.cs" />
     <Compile Include="Models\TrainingDataPolicyTest.cs" />
     <Compile Include="Controllers\FlightControllerEditAuthorizationTest.cs" />
