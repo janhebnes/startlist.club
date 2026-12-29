@@ -23,33 +23,21 @@ namespace FlightJournal.Web.Controllers
         private FlightContext db = new FlightContext();
         private TelemetryClient telemetryClient = new TelemetryClient();
 
+        /// <summary>
+        /// The flight list, newest first, in pages of whole days.
+        /// </summary>
+        /// <param name="before">Show flights before this date; the newest flights when missing or not a date</param>
         [FlightListAccess]
-        public ViewResult Index(int? skip, int? take, int? locationid)
+        public ViewResult Index(DateTime? before)
         {
-            int skipRecords = skip.HasValue ? skip.Value : 0;
-            int takeRecords = take.HasValue ? take.Value : 60;
+            var club = ReportClubFilter.From(ClubController.CurrentClub);
+            var window = FlightListWindow.Find(AvailableDatesCache.Get(this.db, club), before);
+            return FlightList("Startlisten", window, club);
+        }
 
-            ViewBag.Skip = skipRecords;
-            ViewBag.Take = takeRecords;
-            ViewBag.LocationId = locationid.HasValue ? locationid.Value : 0;
-            ViewBag.FilterLocationId = new SelectList(this.db.Locations, "LocationId", "Name", ViewBag.LocationId);
-
-            // Custom inline Club filtering for allowing maximum performance
-            // A copy of the logic in Flight.IsCurrent(Flight arg) 
-            var flights = this.db.Flights
-                .Where(s => !locationid.HasValue || (s.LandedOn.LocationId == locationid.Value || s.StartedFrom.LocationId == locationid.Value))
-                .Include("Plane").Include("StartedFrom").Include("LandedOn").Include("Pilot").Include("PilotBackseat").Include("Betaler")
-                .Where(f => ClubController.CurrentClub.ShortName == null
-                    || f.StartedFromId == ClubController.CurrentClub.LocationId
-                    || f.LandedOnId == ClubController.CurrentClub.LocationId
-                    || (f.Pilot != null && f.Pilot.ClubId == ClubController.CurrentClub.ClubId)
-                    || (f.PilotBackseat != null && f.PilotBackseat.ClubId == ClubController.CurrentClub.ClubId)
-                    || (f.Betaler != null && f.Betaler.ClubId == ClubController.CurrentClub.ClubId))
-                .OrderByDescending(s => s.Date).ThenByDescending(s => s.Departure ?? DateTime.Now)
-                .Skip(() => skipRecords)
-                .Take(() => takeRecords);
-            
-            return View(flights);
+        private ViewResult FlightList(string title, FlightListWindow window, ReportClubFilter club)
+        {
+            return View("Index", new FlightListViewModel(title, window, ReportDataLoader.LoadFlightList(this.db, window, club)));
         }
 
         // POST: /Flight/History
@@ -87,8 +75,7 @@ namespace FlightJournal.Web.Controllers
         [FlightListAccess]
         public ViewResult Date(DateTime date)
         {
-            var flights = this.db.Flights.Where(s => s.Date == date).OrderByDescending(s => s.Departure).ToList().Where(f => f.IsCurrent());
-            return View("index", flights);
+            return FlightList("Startlisten " + date.ToShortDateString(), FlightListWindow.ForDay(date), ReportClubFilter.From(ClubController.CurrentClub));
         }
 
         [FlightListAccess(SignedOut = SignedOutVisitor.SignIn)]

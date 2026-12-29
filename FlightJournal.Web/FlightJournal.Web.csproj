@@ -425,6 +425,7 @@
       <DependentUpon>202305061826179_Adding PilotInTrainingProgram.cs</DependentUpon>
     </Compile>
     <Compile Include="Models\BaroStatusViewModel.cs" />
+    <Compile Include="Models\FlightListViewModel.cs" />
     <Compile Include="Models\GridViewModel.cs" />
     <Compile Include="Controllers\LanguageController.cs" />
     <Compile Include="Controllers\LogbookController.cs" />
@@ -622,6 +623,7 @@
     <Compile Include="Models\IdentityModels.cs" />
     <Compile Include="Models\ManageViewModels.cs" />
     <Compile Include="Models\Report\AvailableDatesCache.cs" />
+    <Compile Include="Models\Report\FlightListWindow.cs" />
     <Compile Include="Models\Report\ReportDataStamp.cs" />
     <Compile Include="Models\Report\ReportDataLoader.cs" />
     <Compile Include="Models\Report\ReportExport.cs" />

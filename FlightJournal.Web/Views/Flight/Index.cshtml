@@ -1,8 +1,16 @@
-﻿@model IEnumerable<FlightJournal.Web.Models.Flight>
-@using System.Web.Script.Serialization;
+﻿@model FlightJournal.Web.Models.FlightListViewModel
 @using FlightJournal.Web
 @using FlightJournal.Web.Extensions
 @using FlightJournal.Web.Models
+@functions
+{
+    // The day's report, for the club when one is chosen
+    string DayUrl(DateTime date)
+    {
+        var root = Request.IsClub() ? Url.Action("Index", "Report") : Url.Content("~/");
+        return root.TrimEnd('/') + "/" + date.ToString("yyyy-MM-dd");
+    }
+}
 @helper TruncateDate(DateTime input)
     {
         if (input.Year == DateTime.Today.Year)
@@ -11,11 +19,29 @@
         }
         else
         {
-            <a href="@Url.Content("~/")@input.ToString("yyyy-MM-dd")" class="btn btn-info">@input.ToString("dd/MM")</a>
+            <a href="@DayUrl(input)" class="btn btn-info">@input.ToString("dd/MM")</a>
         }
 }
+@helper PageLinks()
+{
+    if (Model.Window.HasNewer)
+    {
+        @Html.ActionLink(_("Newer flights"), "Index", Model.Window.NewerBefore.HasValue ? new { before = Model.Window.NewerBefore.Value.ToString("yyyy-MM-dd") } : null, new { @class = "btn btn-default", type = "button" })
+    }
+    if (Model.Window.HasOlder)
+    {
+        @Html.ActionLink(_("Previous flights"), "Index", new { before = Model.Window.From.Value.ToString("yyyy-MM-dd") }, new { @class = "btn btn-default", type = "button" })
+    }
+}
 @{
-    ViewBag.Title = "Startlisten";
+    ViewBag.Title = Model.Title;
+}
+@section head
+{
+    <style>
+        .deleted-flight td { text-decoration: line-through; }
+        .deleted-flight td.hidden-print { text-decoration: none; }
+    </style>
 }
 
 <p>
@@ -24,10 +50,16 @@
         {
             @Html.ActionLink(@_("Create flight"), "Create", null, new { @class = "btn btn-info", type = "button" })
         }
-        @Html.ActionLink(@_("Previous flights"), "Index", new { skip = ViewBag.Skip + 60 }, new { @class = "btn btn-default", type = "button" })
+        @PageLinks()
     </div>
 </p>
-<table class="tablesorter table table-responsive table-striped table-hover table-condensed">
+@if (!Model.Days.Any())
+{
+    <p>@_("No flights registered")</p>
+}
+else
+{
+<table class="table table-responsive table-striped table-hover table-condensed">
     <thead>
         <tr>
             <th>
@@ -61,11 +93,23 @@
             </th>
         </tr>
     </thead>
+    @foreach (var day in Model.Days)
+    {
     <tbody>
-        @foreach (var item in Model)
+        <tr class="active">
+            <th colspan="10" scope="rowgroup">
+                <a href="@DayUrl(day.Date)">@day.Date.ToString("dddd d. MMMM yyyy")</a>
+                <small>@_("{0} starts.", day.Starts)</small>
+            </th>
+        </tr>
+        @foreach (var item in day.Flights)
         {
-            <tr>
+            <tr class="@(item.Deleted.HasValue ? "deleted-flight" : null)">
                 <td>
+                    @if (item.Deleted.HasValue)
+                    {
+                        <span class="fa fa-trash-o" title="@_("Deleted")"></span>
+                    }
                     @TruncateDate(item.Date)
                 </td>
                 <td>
@@ -108,7 +152,9 @@
             </tr>
         }
     </tbody>
+    }
 </table>
+}
 <p>
     <div class="btn-group">
         @if (MemberAccess.CanChangeFlights(Context))
@@ -116,17 +162,6 @@
             @Html.ActionLink(@_("Create flight"), "Create", null, new { @class = "btn btn-info", type = "button" })
             @*@Html.ActionLink("Importer eksisterende flyvedata", "Import")*@
         }
-        @Html.ActionLink(@_("Previous flights"), "Index", new { skip = ViewBag.Skip + 60 }, new { @class = "btn btn-default", type = "button" })
+        @PageLinks()
     </div>
 </p>
-
-@section scripts
-{
-<script type="text/javascript">
-    $(document).ready(function () {
-        $(".tablesorter").tablesorter();
-    }
-);
-</script>    
-}
-

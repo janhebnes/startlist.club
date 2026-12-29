@@ -239,6 +239,7 @@
     <Compile Include="Integration\FlightChangeWindowTest.cs" />
     <Compile Include="Integration\FlightActionTest.cs" />
     <Compile Include="Integration\FlightChangedByTest.cs" />
+    <Compile Include="Integration\FlightListTest.cs" />
     <Compile Include="Integration\ReportExportTest.cs" />
     <Compile Include="Integration\FlightTimesChangedByTest.cs" />
     <Compile Include="Integration\ReportLoadTest.cs" />
@@ -247,6 +248,7 @@
     <Compile Include="Integration\SqlCommandCounter.cs" />
     <Compile Include="Integration\TrainingHistoryQueryTest.cs" />
     <Compile Include="Migrations\DemoTrainingScenarioTest.cs" />
+    <Compile Include="Models\FlightListWindowTest.cs" />
     <Compile Include="Models\PayerDisplayTest.cs" />
     <Compile Include="Models\ReportDataStampTest.cs" />
     <Compile Include="Models\ReportPeriodTest.cs" />

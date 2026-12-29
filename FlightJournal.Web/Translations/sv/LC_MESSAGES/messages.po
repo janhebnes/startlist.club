@@ -974,6 +974,10 @@ msgstr "Startlista"
 msgid "Previous flights"
 msgstr "Forriga flygninger"
 
+#: FlightJournal.Web\Views\Flight\Index.cshtml:28
+msgid "Newer flights"
+msgstr "Nyare flygningar"
+
 #: FlightJournal.Web\Views\Flight\Grid.cshtml:25
 msgid "All"
 msgstr ""
@@ -1418,9 +1422,8 @@ msgstr ""
 
 #: FlightJournal.Web\Views\Report\Month.cshtml:462
 #: FlightJournal.Web\Views\Report\Year.cshtml:403
-#, fuzzy
 msgid "No flights registered"
-msgstr "Klubben har ingen registrerad kontakt"
+msgstr "Inga flygningar registrerade"
 
 #: FlightJournal.Web\Views\Report\Year.cshtml:7
 #, csharp-format

@@ -980,6 +980,10 @@ msgstr "Startliste"
 msgid "Previous flights"
 msgstr "Forrige flygning"
 
+#: FlightJournal.Web\Views\Flight\Index.cshtml:28
+msgid "Newer flights"
+msgstr "Nyere flygninger"
+
 #: FlightJournal.Web\Views\Flight\Grid.cshtml:25
 msgid "All"
 msgstr ""

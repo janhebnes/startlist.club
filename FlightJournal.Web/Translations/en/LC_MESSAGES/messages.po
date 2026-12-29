@@ -936,6 +936,10 @@ msgstr ""
 msgid "Previous flights"
 msgstr ""
 
+#: FlightJournal.Web\Views\Flight\Index.cshtml:28
+msgid "Newer flights"
+msgstr ""
+
 #: FlightJournal.Web\Views\Flight\Grid.cshtml:25
 msgid "All"
 msgstr ""
