@@ -1,5 +1,6 @@
 ﻿@using FlightJournal.Web
 @using FlightJournal.Web.Extensions
+@using FlightJournal.Web.Models
 @model FlightJournal.Web.Models.Flight
 @{
     ViewBag.Title = _("Flight Details");
@@ -91,7 +92,7 @@
             <div class="clearfix visible-sm visible-xs"></div>
             <div class="col-md-4 col-sm-12 visible-sm visible-xs">
                 <div class="btn-group">
-                    @if (Request.IsPilot())
+                    @if (MemberAccess.CanChangeFlights(Context))
                     {
                         bool isEditable = User.IsEditor();
                         if (Model != null && Model.Date != null && Model.Date.AddDays(3) >= DateTime.Now)
@@ -144,7 +145,7 @@
 }
 <p>
     <div class="btn-group">
-        @if (Request.IsPilot())
+        @if (MemberAccess.CanChangeFlights(Context))
         {
             bool isEditable = User.IsEditor();
             if (Model != null && Model.Date != null && Model.Date.AddDays(3) >= DateTime.Now)

@@ -111,7 +111,7 @@
                     @Html.DisplayFor(modelItem => item, "Pilots")
                 </td>
                 <td @style>
-                    @if (!item.Departure.HasValue && Request.IsPilot() && item.Date == DateTime.Today && item.IsCurrentClubPilots())
+                    @if (!item.Departure.HasValue && MemberAccess.CanChangeFlights(Context) && item.Date == DateTime.Today && item.IsCurrentClubPilots())
                     {
                         <div class="btn-group" style="white-space: nowrap;display: flex;">
                             @Html.ActionLink("-10", "Depart", new { id = item.FlightId, offSet = 10 }, new { title = DateTime.Now.AddMinutes(-10).ToString("HH:mm"), @class = "btn btn-warning", type = "button" })
@@ -125,7 +125,7 @@
                     }
                 </td>
                 <td @style>
-                    @if (!item.Landing.HasValue && Request.IsPilot() && item.Date == DateTime.Today && item.IsCurrentClubPilots())
+                    @if (!item.Landing.HasValue && MemberAccess.CanChangeFlights(Context) && item.Date == DateTime.Today && item.IsCurrentClubPilots())
                     {
                         <div class="btn-group" style="white-space: nowrap;display: flex;">
                             @Html.ActionLink("-10", "Land", new { id = item.FlightId, offSet = 10 }, new { title = DateTime.Now.AddMinutes(-10).ToString("HH:mm"), @class = "btn btn-warning", type = "button" })
@@ -154,13 +154,13 @@
                 </td>
                 <td @style class="hidden-xs">
                     <span>
-                        @if (Request.IsPilot() && item.IsCurrentClubPilots())
+                        @if (MemberAccess.CanChangeFlights(Context) && item.IsCurrentClubPilots() && FlightEditPolicy.CanEdit(item.Date, User.IsEditor(), DateTime.Now))
                         {
                             <a href="#" class="editComment btn btn-default hidden-print"><span class="fa fa-comment fa-fw"></span></a>
                         }
                         @Html.DisplayFor(modelItem => item.Description, "Description")
                     </span>
-                    @if (Request.IsPilot() && item.IsCurrentClubPilots())
+                    @if (MemberAccess.CanChangeFlights(Context) && item.IsCurrentClubPilots() && FlightEditPolicy.CanEdit(item.Date, User.IsEditor(), DateTime.Now))
                     {
                         <span style="display:none;">
                             @using (Html.BeginForm("SetComment", "Flight"))
@@ -174,7 +174,7 @@
                 </td>
                 <td class="hidden-print">
                     <div class="btn-group" style="white-space: nowrap;display: flex;">
-                        @if (User.IsPilot() && item.IsCurrentClubPilots())
+                        @if (MemberAccess.CanChangeFlights(Context) && item.IsCurrentClubPilots())
                         {
                             if (User.IsEditor() || item.Date.AddDays(3) >= DateTime.Now)
                             {

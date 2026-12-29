@@ -2,6 +2,7 @@
 @using System.Web.Script.Serialization;
 @using FlightJournal.Web
 @using FlightJournal.Web.Extensions
+@using FlightJournal.Web.Models
 @helper TruncateDate(DateTime input)
     {
         if (input.Year == DateTime.Today.Year)
@@ -19,7 +20,7 @@
 
 <p>
     <div class="btn-group btn-group-lg">
-        @if (Request.IsPilot())
+        @if (MemberAccess.CanChangeFlights(Context))
         {
             @Html.ActionLink(@_("Create flight"), "Create", null, new { @class = "btn btn-info", type = "button" })
         }
@@ -94,7 +95,7 @@
                 </td>
                 <td class="hidden-print">
                     <div class="btn-group" style="display: flex;">
-                        @if (User.IsPilot() && item.IsCurrentClubPilots())
+                        @if (MemberAccess.CanChangeFlights(Context) && item.IsCurrentClubPilots())
                         {
                             if (User.IsEditor() || item.Date.AddDays(3) >= DateTime.Now)
                             {
@@ -110,7 +111,7 @@
 </table>
 <p>
     <div class="btn-group">
-        @if (User.IsPilot())
+        @if (MemberAccess.CanChangeFlights(Context))
         {
             @Html.ActionLink(@_("Create flight"), "Create", null, new { @class = "btn btn-info", type = "button" })
             @*@Html.ActionLink("Importer eksisterende flyvedata", "Import")*@

@@ -127,7 +127,7 @@ namespace FlightJournal.Web.Controllers
             // updating training data implies updating the flight
             flight.HasTrainingData = hasTrainingFlightData;
             flight.LastUpdated = DateTime.Now;
-            flight.LastUpdatedBy = User.Pilot().ToString();
+            flight.LastUpdatedBy = MemberAccess.ChangedBy(HttpContext);
             db.Entry(flight).State = EntityState.Modified;
             db.SaveChanges();
 

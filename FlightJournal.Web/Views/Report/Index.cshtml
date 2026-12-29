@@ -1,4 +1,5 @@
 ﻿@using FlightJournal.Web.Extensions
+@using FlightJournal.Web.Models
 @model FlightJournal.Web.Models.ReportViewModel
 @{
     var root = "/";
@@ -262,7 +263,7 @@
                             </td>
                         }
                         <td class="hidden-print text-right">
-                            @if (Request.IsPilot() && item.IsCurrentClubPilots())
+                            @if (MemberAccess.CanChangeFlights(Context) && item.IsCurrentClubPilots())
                             {
                                 if (User.IsEditor() || item.Date.AddDays(3) >= DateTime.Now)
                                 {

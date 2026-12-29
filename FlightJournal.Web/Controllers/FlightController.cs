@@ -137,17 +137,19 @@ namespace FlightJournal.Web.Controllers
         /// <param name="id">Flight Id for the flight not having the landing set</param>
         /// <param name="offSet">Minutes to offset the time</param>
         /// <returns>Action link</returns>
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public ActionResult Land(Guid id, int? offSet)
         {
-            if (!Request.IsPilot()) return RedirectToAction("Restricted", "Error", new { message = "Pilot binding required to land planes " });
-
             using (telemetryClient.StartOperation<RequestTelemetry>("Land"))
             {
                 Flight flight = this.db.Flights.Find(id);
+                if (flight != null && !FlightEditPolicy.CanEdit(flight.Date, User.IsEditor(), DateTime.Now))
+                    return EditDenied("Land");
+
                 if ((flight != null) && (flight.Landing == null))
                 {
                     flight.Landing = DateTime.Now.AddMinutes(-1 * offSet.GetValueOrDefault(0));
+                    flight.LastUpdatedBy = MemberAccess.ChangedBy(HttpContext);
                     this.db.Entry(flight).State = EntityState.Modified;
                     this.db.SaveChanges();
                     FlightsHub.NotifyFlightLanded(flight.FlightId, Guid.Empty);
@@ -162,17 +164,19 @@ namespace FlightJournal.Web.Controllers
         /// <param name="id">Flight Id for the flight not having the landing set</param>
         /// /// <param name="offSet">Minutes to offset the time</param>
         /// <returns>Action link</returns>
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public ActionResult Depart(Guid id, int? offSet)
         {
-            if (!Request.IsPilot()) return RedirectToAction("Restricted", "Error", new { message = "Pilot binding required to depart planes "});
-
             using (telemetryClient.StartOperation<RequestTelemetry>("Depart"))
             {
                 Flight flight = this.db.Flights.Find(id);
+                if (flight != null && !FlightEditPolicy.CanEdit(flight.Date, User.IsEditor(), DateTime.Now))
+                    return EditDenied("Depart");
+
                 if ((flight != null) && (flight.Landing == null))
                 {
                     flight.Departure = DateTime.Now.AddMinutes(-1 * offSet.GetValueOrDefault(0));
+                    flight.LastUpdatedBy = MemberAccess.ChangedBy(HttpContext);
                     this.db.Entry(flight).State = EntityState.Modified;
                     this.db.SaveChanges();
                     FlightsHub.NotifyFlightStarted(flight.FlightId, Guid.Empty);
@@ -181,7 +185,7 @@ namespace FlightJournal.Web.Controllers
             return RedirectToAction("Grid");
         }
 
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public ActionResult Clone(Guid id)
         {
             Flight originalFlight = this.db.Flights.Find(id);
@@ -203,7 +207,7 @@ namespace FlightJournal.Web.Controllers
         //
         // POST: /Flight/Create
         [HttpGet]
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public ActionResult Duplicate(Guid id)
         {
             Flight originalFlight = this.db.Flights.Find(id);
@@ -222,7 +226,7 @@ namespace FlightJournal.Web.Controllers
             // Create base flight information fields
             flight.FlightId = Guid.NewGuid();
             flight.LastUpdated = DateTime.Now;
-            flight.LastUpdatedBy = User.Pilot().ToString();
+            flight.LastUpdatedBy = MemberAccess.ChangedBy(HttpContext);
             this.db.Flights.Add(flight);
             this.db.SaveChanges();
 
@@ -234,13 +238,13 @@ namespace FlightJournal.Web.Controllers
         //
         // POST: /Flight/Create
         [HttpPost]
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public ActionResult Clone(Flight flight)
         {
             return Create(flight);
         }
 
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public ActionResult Create()
         {
             var flight = new Flight
@@ -270,7 +274,7 @@ namespace FlightJournal.Web.Controllers
             return View(flight);
         }
 
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public ActionResult SetComment(Guid id, string comment)
         {
             Flight flight = this.db.Flights.Find(id);
@@ -283,6 +287,7 @@ namespace FlightJournal.Web.Controllers
             using (telemetryClient.StartOperation<RequestTelemetry>("SetComment"))
             {
                 flight.Description = comment;
+                flight.LastUpdatedBy = MemberAccess.ChangedBy(HttpContext);
                 this.db.SaveChanges();
             }
             FlightsHub.NotifyFlightChanged(flight.FlightId, Guid.Empty);
@@ -301,7 +306,7 @@ namespace FlightJournal.Web.Controllers
         //
         // POST: /Flight/Create
         [HttpPost]
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public ActionResult Create(Flight flight)
         {
             if (ModelState.IsValid)
@@ -320,7 +325,7 @@ namespace FlightJournal.Web.Controllers
                 // Create base flight information fields
                 flight.FlightId = Guid.NewGuid();
                 flight.LastUpdated = DateTime.Now;
-                flight.LastUpdatedBy = User.Pilot().ToString();
+                flight.LastUpdatedBy = MemberAccess.ChangedBy(HttpContext);
                 this.db.Flights.Add(flight);
                 this.db.SaveChanges();
 
@@ -334,7 +339,7 @@ namespace FlightJournal.Web.Controllers
 
         //
         // GET: /Flight/Edit/5
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public ActionResult Edit(Guid? id, string? referrer)
         {
             if(!id.HasValue)
@@ -358,7 +363,7 @@ namespace FlightJournal.Web.Controllers
         //
         // POST: /Default1/Edit/5
         [HttpPost]
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public ActionResult Edit(Flight flight)
         {
             // Authorize against the stored date, never the posted one
@@ -378,7 +383,7 @@ namespace FlightJournal.Web.Controllers
                 {
                     this.db.Entry(flight).State = EntityState.Modified;
                     flight.LastUpdated = DateTime.Now;
-                    flight.LastUpdatedBy = User.Pilot().ToString();
+                    flight.LastUpdatedBy = MemberAccess.ChangedBy(HttpContext);
                     this.db.SaveChanges();
                 }
                 FlightsHub.NotifyFlightChanged(flight.FlightId, Guid.Empty);
@@ -394,15 +399,13 @@ namespace FlightJournal.Web.Controllers
         }
 
         // GET: /Flight/Delete/5
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public ActionResult Disable(Guid id)
         {
-            if (!User.IsPilot())
-            {
-                return null;
-            }
-
             Flight flight = this.db.Flights.Find(id);
+            if (flight != null && !FlightEditPolicy.CanEdit(flight.Date, User.IsEditor(), DateTime.Now))
+                return EditDenied("Disable");
+
             if (flight != null)
                 ViewBag.ChangeHistory = this.GetChangeHistory(flight.FlightId);
 
@@ -430,21 +433,19 @@ namespace FlightJournal.Web.Controllers
         // POST: /Flight/Delete/5
         [HttpPost]
         [ActionName("Disable")]
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public ActionResult DisableConfirmed(Guid id)
         {
-            if (!User.IsPilot())
-            {
-                return null;
-            }
-
             Flight flight = this.db.Flights.Find(id);
+            if (flight != null && !FlightEditPolicy.CanEdit(flight.Date, User.IsEditor(), DateTime.Now))
+                return EditDenied("Disable");
+
             if (flight != null)
             {
                 this.db.Entry(flight).State = EntityState.Modified;
                 flight.Deleted = DateTime.Now;
                 flight.LastUpdated = DateTime.Now;
-                flight.LastUpdatedBy = User.Pilot().ToString();
+                flight.LastUpdatedBy = MemberAccess.ChangedBy(HttpContext);
                 this.db.SaveChanges();
 
                 FlightsHub.NotifyFlightChanged(flight.FlightId, Guid.Empty);
@@ -456,21 +457,19 @@ namespace FlightJournal.Web.Controllers
 
         //
         // POST: /Flight/Delete/5
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public ActionResult Enable(Guid id)
         {
-            if (!User.IsPilot())
-            {
-                return null;
-            }
-
             Flight flight = this.db.Flights.Find(id);
+            if (flight != null && !FlightEditPolicy.CanEdit(flight.Date, User.IsEditor(), DateTime.Now))
+                return EditDenied("Enable");
+
             if (flight != null)
             {
                 this.db.Entry(flight).State = EntityState.Modified;
                 flight.Deleted = null;
                 flight.LastUpdated = DateTime.Now;
-                flight.LastUpdatedBy = User.Pilot().ToString();
+                flight.LastUpdatedBy = MemberAccess.ChangedBy(HttpContext);
                 this.db.SaveChanges();
 
                 FlightsHub.NotifyFlightChanged(flight.FlightId, Guid.Empty);
@@ -481,7 +480,7 @@ namespace FlightJournal.Web.Controllers
         }
         
         // GET: /Flight/Delete/5
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public ActionResult Delete(Guid id)
         {
             if ((!User.IsAdministrator() &&
@@ -501,7 +500,7 @@ namespace FlightJournal.Web.Controllers
         // POST: /Flight/Delete/5
         [HttpPost]
         [ActionName("Delete")]
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public ActionResult DeleteConfirmed(Guid id)
         {
             if (!User.IsEditor())
@@ -510,6 +509,7 @@ namespace FlightJournal.Web.Controllers
             }
 
             Flight flight = this.db.Flights.Find(id);
+            flight.LastUpdatedBy = MemberAccess.ChangedBy(HttpContext); // for the change log, which outlives the flight
             this.db.Flights.Remove(flight);
             this.db.SaveChanges();
 
@@ -519,7 +519,7 @@ namespace FlightJournal.Web.Controllers
 
 
         [HttpGet]
-        [Authorize]
+        [FlightListAccess(ToChange = true, SignedOut = SignedOutVisitor.SignIn)]
         public JsonResult GetLastLandingTachoForPlane(int planeId)
         {
             var lastTacho = this.db.Flights.Where(f => f.PlaneId == planeId && f.TachoLanding.HasValue)
