@@ -96,7 +96,7 @@ msgstr "Sikkerhetskode"
 #: FlightJournal.Web\Models\AdminViewModels.cs:25
 #, fuzzy
 msgid "Email confirmed"
-msgstr "ikke bekreftet"
+msgstr "E-post bekreftet"
 
 #: FlightJournal.Web\Models\AdminViewModels.cs:28
 #: FlightJournal.Web\Views\Shared\_Layout.cshtml:117
@@ -2166,6 +2166,27 @@ msgstr "Ingen pilot tilknyttet"
 #, csharp-format
 msgid "Membership ended {0} ({1})"
 msgstr "Medlemskap avsluttet {0} ({1})"
+
+#: FlightJournal.Web\Models\AdminViewModels.cs
+msgid "User name"
+msgstr "Brukernavn"
+
+#: FlightJournal.Web\Views\UsersAdmin\Edit.cshtml
+msgid "By setting this mark you vouch that the address belongs to the person."
+msgstr "Når du setter merket, går du god for at adressen tilhører personen."
+
+#: FlightJournal.Web\Views\UsersAdmin\Create.cshtml
+msgid "By creating the account you vouch that the address belongs to the person."
+msgstr "Når du oppretter kontoen, går du god for at adressen tilhører personen."
+
+#: FlightJournal.Web\Models\RoleGrantPolicy.cs
+#: FlightJournal.Web\Views\UsersAdmin\Edit.cshtml
+msgid "This account signs in by SMS and can't have a role. Give the role to the person's own account with an e-mail address. If there is none, create one."
+msgstr "Kontoen logger inn med SMS og kan ikke få en rolle. Gi rollen til personens egen konto med e-postadresse. Hvis det ikke finnes en, opprett en."
+
+#: FlightJournal.Web\Models\RoleGrantPolicy.cs
+msgid "An account with a role must have a verified address. Set the mark if you know that the address belongs to the person, or remove the roles."
+msgstr "En konto med en rolle må ha en bekreftet adresse. Sett merket hvis du vet at adressen tilhører personen, eller fjern rollene."
 
 #, fuzzy
 #~ msgid "Best grading"

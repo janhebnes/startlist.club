@@ -95,7 +95,7 @@ msgstr ""
 
 #: FlightJournal.Web\Models\AdminViewModels.cs:25
 msgid "Email confirmed"
-msgstr ""
+msgstr "E-post bekräftad"
 
 #: FlightJournal.Web\Models\AdminViewModels.cs:28
 #: FlightJournal.Web\Views\Shared\_Layout.cshtml:117
@@ -2153,6 +2153,27 @@ msgstr "Ingen pilot kopplad"
 #, csharp-format
 msgid "Membership ended {0} ({1})"
 msgstr "Medlemskap avslutat {0} ({1})"
+
+#: FlightJournal.Web\Models\AdminViewModels.cs
+msgid "User name"
+msgstr "Användarnamn"
+
+#: FlightJournal.Web\Views\UsersAdmin\Edit.cshtml
+msgid "By setting this mark you vouch that the address belongs to the person."
+msgstr "När du sätter markeringen går du i god för att adressen tillhör personen."
+
+#: FlightJournal.Web\Views\UsersAdmin\Create.cshtml
+msgid "By creating the account you vouch that the address belongs to the person."
+msgstr "När du skapar kontot går du i god för att adressen tillhör personen."
+
+#: FlightJournal.Web\Models\RoleGrantPolicy.cs
+#: FlightJournal.Web\Views\UsersAdmin\Edit.cshtml
+msgid "This account signs in by SMS and can't have a role. Give the role to the person's own account with an e-mail address. If there is none, create one."
+msgstr "Kontot loggar in med SMS och kan inte få en roll. Ge rollen till personens eget konto med e-postadress. Om det inte finns något, skapa ett."
+
+#: FlightJournal.Web\Models\RoleGrantPolicy.cs
+msgid "An account with a role must have a verified address. Set the mark if you know that the address belongs to the person, or remove the roles."
+msgstr "Ett konto med en roll måste ha en bekräftad adress. Sätt markeringen om du vet att adressen tillhör personen, eller ta bort rollerna."
 
 #, fuzzy
 #~ msgid "Best grading"

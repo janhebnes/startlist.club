@@ -39,5 +39,15 @@ namespace FlightJournal.Tests.Controllers
         {
             Assert.AreEqual(1, Actions.Count(m => m.Name == "ClubManagers"));
         }
+
+        [TestMethod]
+        public void EveryPost_ValidatesTheAntiForgeryToken()
+        {
+            var posts = Actions.Where(m => m.IsDefined(typeof(HttpPostAttribute), true)).ToList();
+            var missing = posts.Where(m => !m.IsDefined(typeof(ValidateAntiForgeryTokenAttribute), true)).Select(m => m.Name).ToList();
+
+            Assert.AreEqual(3, posts.Count);
+            Assert.AreEqual(0, missing.Count, string.Join(", ", missing));
+        }
     }
 }

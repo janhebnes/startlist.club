@@ -243,6 +243,8 @@
     <Compile Include="Integration\ReportExportTest.cs" />
     <Compile Include="Integration\FlightTimesChangedByTest.cs" />
     <Compile Include="Integration\ReportLoadTest.cs" />
+    <Compile Include="Integration\PageCall.cs" />
+    <Compile Include="Integration\RoleAdministrationTest.cs" />
     <Compile Include="Integration\SignInApp.cs" />
     <Compile Include="Integration\SmsAccountSignInTest.cs" />
     <Compile Include="Integration\SqlCommandCounter.cs" />
@@ -252,6 +254,7 @@
     <Compile Include="Models\PayerDisplayTest.cs" />
     <Compile Include="Models\ReportDataStampTest.cs" />
     <Compile Include="Models\ReportPeriodTest.cs" />
+    <Compile Include="Models\RoleGrantPolicyTest.cs" />
     <Compile Include="Models\SmsAccountTest.cs" />
     <Compile Include="Models\TrainingFlightValidationTest.cs" />
     <Compile Include="Models\TrainingHistoryRangeTest.cs" />

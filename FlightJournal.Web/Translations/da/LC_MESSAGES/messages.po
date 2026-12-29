@@ -2137,6 +2137,27 @@ msgstr "Ingen pilot tilknyttet"
 msgid "Membership ended {0} ({1})"
 msgstr "Medlemskab ophørt {0} ({1})"
 
+#: FlightJournal.Web\Models\AdminViewModels.cs
+msgid "User name"
+msgstr "Brugernavn"
+
+#: FlightJournal.Web\Views\UsersAdmin\Edit.cshtml
+msgid "By setting this mark you vouch that the address belongs to the person."
+msgstr "Når du sætter mærket, står du inde for, at adressen tilhører personen."
+
+#: FlightJournal.Web\Views\UsersAdmin\Create.cshtml
+msgid "By creating the account you vouch that the address belongs to the person."
+msgstr "Når du opretter kontoen, står du inde for, at adressen tilhører personen."
+
+#: FlightJournal.Web\Models\RoleGrantPolicy.cs
+#: FlightJournal.Web\Views\UsersAdmin\Edit.cshtml
+msgid "This account signs in by SMS and can't have a role. Give the role to the person's own account with an e-mail address. If there is none, create one."
+msgstr "Kontoen logger ind med SMS og kan ikke få en rolle. Giv rollen til personens egen konto med e-mailadresse. Hvis der ikke er en, så opret en."
+
+#: FlightJournal.Web\Models\RoleGrantPolicy.cs
+msgid "An account with a role must have a verified address. Set the mark if you know that the address belongs to the person, or remove the roles."
+msgstr "En konto med en rolle skal have en bekræftet adresse. Sæt mærket, hvis du ved, at adressen tilhører personen, eller fjern rollerne."
+
 #~ msgid "Click to see all exercises - Click dot to see flight details"
 #~ msgstr ""
 #~ "Klik for at se i større udgave - klik en prik for at se detaljer for den "

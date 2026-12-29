@@ -101,8 +101,10 @@ namespace FlightJournal.Web.Controllers
 
         //
         // POST: /Users/Create
+        /// <summary>The account is confirmed from the start. Edit opens afterwards, where roles are given.</summary>
         [HttpPost]
-        public async Task<ActionResult> Create(RegisterViewModel userViewModel, params string[] selectedRoles)
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Create(RegisterViewModel userViewModel)
         {
             if (!EmailValidator.IsValid(userViewModel.Email))
             {
@@ -120,10 +122,10 @@ namespace FlightJournal.Web.Controllers
 
                 if (!result.Succeeded)
                 {
-                                       ModelState.AddModelError("", result.Errors.First());
+                    ModelState.AddModelError("", result.Errors.First());
                     return View();
                 }
-                return RedirectToAction("Index");
+                return RedirectToAction("Edit", new { id = user.Id });
             }
             return View();
         }
@@ -142,19 +144,24 @@ namespace FlightJournal.Web.Controllers
                 return HttpNotFound();
             }
 
-            var userRoles = await UserManager.GetRolesAsync(user.Id);
+            return EditPage(user, SmsAccount.Is(user), user.Email, user.EmailConfirmed, await UserManager.GetRolesAsync(user.Id));
+        }
 
+        private ViewResult EditPage(ApplicationUser user, bool signsInBySms, string email, bool emailConfirmed, ICollection<string> roles)
+        {
             return View(new EditUserViewModel()
             {
                 Id = user.Id,
-                Email = user.Email,
-                EmailConfirmed = user.EmailConfirmed,
+                UserName = user.UserName,
+                SignsInBySms = signsInBySms,
+                Email = email,
+                EmailConfirmed = emailConfirmed,
                 RolesList = RoleManager.Roles.ToList().OrderBy(r=>r.Name.Length).Select(x => new SelectListItem()
                 {
-                    Selected = userRoles.Contains(x.Name),
+                    Selected = roles.Contains(x.Name),
                     Text = x.Name,
                     Value = x.Name
-                })
+                }).ToList()
             });
         }
 
@@ -164,40 +171,64 @@ namespace FlightJournal.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> Edit([Bind(Include = "EmailConfirmed,Email,Id")] EditUserViewModel editUser, params string[] selectedRole)
         {
+            if (editUser.Id == null)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            }
+            var user = await UserManager.FindByIdAsync(editUser.Id);
+            if (user == null)
+            {
+                return HttpNotFound();
+            }
+
+            var userRoles = await UserManager.GetRolesAsync(user.Id);
+            var selected = RoleManager.Roles.Select(r => r.Name).ToList().Intersect(selectedRole ?? new string[] { }).ToList();
+            var added = selected.Except(userRoles).ToList();
+            var removed = userRoles.Except(selected).ToList();
+
+            // The name, address and mark of an SMS account can't be changed, so what was posted is ignored
+            var signsInBySms = SmsAccount.Is(user);
+            var email = signsInBySms ? user.Email : EmailValidator.ParseEmail(editUser.Email);
+            var emailConfirmed = signsInBySms ? user.EmailConfirmed : editUser.EmailConfirmed;
+            var emailChanged = !signsInBySms && email != EmailValidator.ParseEmail(user.Email);
+            var markChanged = emailConfirmed != user.EmailConfirmed;
+
+            // Only a new address is validated, so an account with an old invalid one can still be saved
+            if (!emailChanged)
+            {
+                ModelState.Remove("Email");
+            }
+
             if (ModelState.IsValid)
             {
-                var user = await UserManager.FindByIdAsync(editUser.Id);
-                if (user == null)
+                IdentityResult result;
+                if (!emailChanged && !markChanged && !added.Any())
                 {
-                    return HttpNotFound();
+                    result = removed.Any() ? await UserManager.RemoveUserFromRolesAsync(user.Id, removed) : IdentityResult.Success;
+                }
+                else
+                {
+                    if (emailChanged)
+                    {
+                        user.UserName = email;
+                        user.Email = email;
+                    }
+                    if (emailChanged || markChanged && !emailConfirmed)
+                    {
+                        // Earlier links and open sessions stop working. A link doesn't say which address it was sent to
+                        user.SecurityStamp = Guid.NewGuid().ToString();
+                    }
+                    user.EmailConfirmed = emailConfirmed;
+                    result = await UserManager.UpdateWithRolesAsync(user, added, removed);
                 }
 
-                user.UserName = editUser.Email;
-                user.Email = editUser.Email;
-                user.EmailConfirmed = editUser.EmailConfirmed;
-
-                var userRoles = await UserManager.GetRolesAsync(user.Id);
-
-                selectedRole = selectedRole ?? new string[] { };
-
-                var result = await UserManager.AddUserToRolesAsync(user.Id, selectedRole.Except(userRoles).ToList<string>());
-
-                if (!result.Succeeded)
+                if (result.Succeeded)
                 {
-                    ModelState.AddModelError("", result.Errors.First());
-                    return View();
+                    return RedirectToAction("Index");
                 }
-                result = await UserManager.RemoveUserFromRolesAsync(user.Id, userRoles.Except(selectedRole).ToList<string>());
-
-                if (!result.Succeeded)
-                {
-                    ModelState.AddModelError("", result.Errors.First());
-                    return View();
-                }
-                return RedirectToAction("Index");
+                ModelState.AddModelError("", result.Errors.First());
             }
-            ModelState.AddModelError("", "Something failed.");
-            return View();
+            return EditPage(user, signsInBySms, signsInBySms ? email : editUser.Email, emailConfirmed, signsInBySms ? userRoles : selected);
         }
 
         //
