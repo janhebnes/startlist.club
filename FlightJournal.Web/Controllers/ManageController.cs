@@ -416,20 +416,21 @@ namespace FlightJournal.Web.Controllers
                     }
                 }
 
-                if (user.EmailConfirmed)
+                // The query finds candidates; PilotLinkPolicy decides which of them match
+                var email = PilotLinkPolicy.ConfirmedEmail(user);
+                var phone = PilotLinkPolicy.ConfirmedPhone(user);
+                if (email != null || phone != null)
                 {
-                    otherPilots.AddRange(context.Pilots.Where(p => p.Email == user.Email).Include(c => c.Club).ToList());
-                }
-
-                if (user.PhoneNumberConfirmed)
-                {
-                    foreach (var pilot in context.Pilots.Where(p => p.MobilNumber == user.PhoneNumber).Include(c => c.Club).ToList())
-                    {
-                        if (!otherPilots.Exists(o => o.PilotId == pilot.PilotId))
-                        {
-                            otherPilots.Add(pilot);
-                        }
-                    }
+                    var phoneWithZeros = phone == null ? null : "00" + phone.Substring(1);
+                    var now = DateTime.Now;
+                    otherPilots = context.Pilots
+                        .Where(p => (email != null && p.Email.Replace(" ", "") == email)
+                                    || (phone != null && (p.MobilNumber.Replace(" ", "") == phone
+                                                          || p.MobilNumber.Replace(" ", "") == phoneWithZeros)))
+                        .Include(p => p.Club)
+                        .ToList()
+                        .Where(p => PilotLinkPolicy.CanLink(user, p, now))
+                        .ToList();
                 }
 
                 // Remove the existing pilot
@@ -475,15 +476,13 @@ namespace FlightJournal.Web.Controllers
         {
             ManageMessageId? message = ManageMessageId.Error;
             var user = await UserManager.FindByIdAsync(User.Identity.GetUserId());
-            if (user != null)
+            if (user != null && int.TryParse(pilot, out var pilotId))
             {
                 using (var context = new FlightContext())
                 {
-                    var userPilotBinding = context.Pilots.Find(Convert.ToInt32(pilot));
-                    if (userPilotBinding != null)
+                    var userPilotBinding = context.Pilots.Find(pilotId);
+                    if (PilotLinkPolicy.CanLink(user, userPilotBinding, DateTime.Now))
                     {
-                        // Validate User and Pilot have Email or Phone Number in Common
-
                         using (var db = new ApplicationDbContext())
                         {
                             var dbUser = db.Users.Find(user.Id);
