@@ -24,7 +24,12 @@ namespace FlightJournal.Web.Models
         {
             // Note the authenticationType must match the one defined in CookieAuthenticationOptions.AuthenticationType
             var userIdentity = await manager.CreateIdentityAsync(this, DefaultAuthenticationTypes.ApplicationCookie);
-            // Add custom user claims here
+            // Every sign-in and the 30-minute check get the identity here, so a role on an SMS account never works
+            if (SmsAccount.Is(this))
+            {
+                foreach (var role in userIdentity.FindAll(userIdentity.RoleClaimType).ToList())
+                    userIdentity.RemoveClaim(role);
+            }
             return userIdentity;
         }
         [LocalizedDisplayName("Bound to PilotId")]

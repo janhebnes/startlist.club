@@ -80,11 +80,24 @@ namespace FlightJournal.Web.Models
             {
                 MessageFormat = "Your security code is: {0}"
             });
-            manager.RegisterTwoFactorProvider("EmailCode", new EmailTokenProvider<ApplicationUser>
+            manager.RegisterTwoFactorProvider("EmailCode", new EmailAccountTokenProvider
             {
                 Subject = "SecurityCode",
                 BodyFormat = "Your security code is {0}"
             });
+        }
+
+        /// <summary>
+        /// All mail to an account goes through here, codes included. An SMS account has no address of its own, so nothing is sent.
+        /// </summary>
+        public override async Task SendEmailAsync(string userId, string subject, string body)
+        {
+            if (SmsAccount.Is(await FindByIdAsync(userId)))
+            {
+                System.Diagnostics.Trace.TraceInformation("Mail not sent: the account signs in by SMS");
+                return;
+            }
+            await base.SendEmailAsync(userId, subject, body);
         }
 
         /// <summary>
@@ -394,7 +407,9 @@ namespace FlightJournal.Web.Models
             // Validate that the user has valid TwoFactorProvider possible - otherwise the users access to the site is blocked 
             var validTwoFactorProviders = await UserManager.GetValidTwoFactorProvidersAsync(user.Id);
 
-            if (validTwoFactorProviders.Any() && 
+            // An SMS account has no password, so the code is never skipped
+            if (SmsAccount.Is(user) ||
+                validTwoFactorProviders.Any() &&
                 await UserManager.GetTwoFactorEnabledAsync(user.Id) &&
                 !await AuthenticationManager.TwoFactorBrowserRememberedAsync(user.Id))
             {
@@ -483,11 +498,11 @@ namespace FlightJournal.Web.Models
                 // HACK: We only attach to the first pilot profil in this setup.
                 var pilot = pilots.First();
                 
-                // Create mobilPhone Application User, Email is required and + is removed 
+                // Create mobilPhone Application User, Email is required
                 user = new ApplicationUser()
                 {
                     UserName = userName,
-                    Email = userName.Substring(userName.Length-1) + pilot.Email.ToLower(),
+                    Email = SmsAccount.AddressFor(userName),
                     EmailConfirmed = true,
                     BoundToPilotId = pilot.PilotId.ToString(),
                     PhoneNumberConfirmed = true,
