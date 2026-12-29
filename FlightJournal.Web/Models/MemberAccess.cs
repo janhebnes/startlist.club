@@ -38,6 +38,27 @@ namespace FlightJournal.Web.Models
         }
 
         /// <summary>
+        /// The linked pilot of an account whose membership has ended, or null. The account needs a confirmed address: an
+        /// account that signs in by SMS is for active members only.
+        /// </summary>
+        public static Pilot FormerMember(HttpContextBase context)
+        {
+            if (context?.User?.Identity == null || !context.User.Identity.IsAuthenticated)
+                return null;
+
+            var user = context.GetOwinContext().GetUserManager<ApplicationUserManager>().FindById(context.User.Identity.GetUserId());
+            if (user == null || SmsAccount.Is(user) || PilotLinkPolicy.ConfirmedEmail(user) == null
+                || !int.TryParse(user.BoundToPilotId, NumberStyles.None, CultureInfo.InvariantCulture, out var pilotId))
+                return null;
+
+            using (var db = new FlightContext())
+            {
+                var pilot = db.Pilots.AsNoTracking().SingleOrDefault(p => p.PilotId == pilotId);
+                return pilot?.ExitDate < DateTime.Now ? pilot : null;
+            }
+        }
+
+        /// <summary>
         /// The text for <see cref="Flight.LastUpdatedBy"/>, never empty for someone who can change flights. Administrators
         /// don't need an active pilot, so theirs may have left or be missing. The user name is an e-mail address and the
         /// text is shown to all members, so it is never used.

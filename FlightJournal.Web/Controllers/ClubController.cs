@@ -238,6 +238,8 @@ namespace FlightJournal.Web.Controllers
             if (ModelState.IsValid)
             {
                 db.Entry(club).State = EntityState.Modified;
+                // Not on the page any more, so the stored value is kept
+                db.Entry(club).Property(c => c.MaskPilotIdentityIfUserIsNotLoggedIn).IsModified = false;
                 db.SaveChanges();
                 return RedirectToAction("Index");
             }

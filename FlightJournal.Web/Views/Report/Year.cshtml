@@ -3,6 +3,7 @@
 @model FlightJournal.Web.Models.ReportViewModel
 @{
     var root = "/";
+    var names = ReportNames.For(Context);
     if (Request.IsClub())
     {
         ViewBag.Title = _("Year report {0} {1}", Model.FormattedDate, Request.Club().Name);
@@ -302,20 +303,18 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var item in from c in Model.ClubFlights.OrderBy(d => d.Pilot.Name)
-                                     group c by new { c.Pilot.PilotId } into g
-                                     select new { Pilot = g.First().Pilot, ItemFlights = g })
+                @foreach (var item in Model.PilotTable(names, ReportSeat.Front))
                 {
                     <tr>
                         <td>
-                            @item.Pilot.MaskedName(Request.IsPilot())
+                            @item.Name
                         </td>
                         <td align="right">
-                            @item.ItemFlights.Sum(f => f.LandingCount)
+                            @item.Flights.Sum(f => f.LandingCount)
                         </td>
                         <td align="right">
                             @{
-                                var duration = item.ItemFlights.Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal();
+                                var duration = item.Flights.Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal();
                                 if (duration.Length == 4)
                                 {
                                     duration = "0" + duration;
@@ -329,30 +328,28 @@
                         </td>
                         @for (int i = 1; i <= 12; i++)
                         {
-                            var count = item.ItemFlights.Where(f => f.Date.Month == i).Sum(f => f.LandingCount);
+                            var count = item.Flights.Where(f => f.Date.Month == i).Sum(f => f.LandingCount);
                             <td align="right">
                                 @(count != 0 ? count.ToString() : "")
                             </td>
                             <td align="right">
-                                @item.ItemFlights.Where(f => f.Date.Month == i).Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal()
+                                @item.Flights.Where(f => f.Date.Month == i).Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal()
                             </td>
                         }
                     </tr>
                 }
-                @foreach (var item in from c in Model.ClubFlights.Where(d => d.PilotBackseat != null).OrderBy(d => d.PilotBackseat.Name)
-                                     group c by new { c.PilotBackseat.PilotId } into g
-                                     select new { Pilot = g.First().PilotBackseat, ItemFlights = g })
+                @foreach (var item in Model.PilotTable(names, ReportSeat.Back))
                 {
                     <tr>
                         <td>
-                            @_("{0} (Co-Pilot)", item.Pilot.MaskedName(Request.IsPilot()))
+                            @_("{0} (Co-Pilot)", item.Name)
                         </td>
                         <td align="right">
-                            @item.ItemFlights.Sum(f => f.LandingCount)
+                            @item.Flights.Sum(f => f.LandingCount)
                         </td>
                         <td align="right">
                             @{
-                                var duration = item.ItemFlights.Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal();
+                                var duration = item.Flights.Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal();
                                 if (duration.Length == 4)
                                 {
                                     duration = "0" + duration;
@@ -366,12 +363,12 @@
                         </td>
                         @for (int i = 1; i <= 12; i++)
                         {
-                            var count = item.ItemFlights.Where(f => f.Date.Month == i).Sum(f => f.LandingCount);
+                            var count = item.Flights.Where(f => f.Date.Month == i).Sum(f => f.LandingCount);
                             <td align="right">
                                 @(count != 0 ? count.ToString() : "")
                             </td>
                             <td align="right">
-                                @item.ItemFlights.Where(f => f.Date.Month == i).Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal()
+                                @item.Flights.Where(f => f.Date.Month == i).Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal()
                             </td>
                         }
                     </tr>
