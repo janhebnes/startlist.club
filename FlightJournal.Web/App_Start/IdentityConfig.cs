@@ -13,6 +13,8 @@ using Microsoft.Owin.Security;
 using System;
 using System.Collections.Generic;
 using System.Data.Entity;
+using System.Data.Entity.Infrastructure;
+using System.Data.SqlClient;
 using System.Security;
 using System.Threading.Tasks;
 using System.Web;
@@ -177,6 +179,44 @@ namespace FlightJournal.Web.Models
             }
 
             return await UpdateWithRolesAsync(user, roles, new string[0]);
+        }
+
+        /// <summary>
+        /// Creates an account together with its roles, all or nothing. Refused when <see cref="RoleGrantPolicy"/> doesn't allow the
+        /// account a role.
+        /// </summary>
+        public virtual async Task<IdentityResult> CreateWithRolesAsync(ApplicationUser user, string password, IList<string> roles)
+        {
+            if (roles.Any())
+            {
+                var refusal = RoleRefusal(user);
+                if (refusal != null)
+                    return refusal;
+
+                // Not the store's AddToRoleAsync: its row would stay behind in the request if the account is refused
+                var ids = await ((UserStore<ApplicationUser>)Store).Context.Set<IdentityRole>().Where(r => roles.Contains(r.Name)).Select(r => r.Id).ToListAsync();
+                foreach (var id in ids)
+                    user.Roles.Add(new IdentityUserRole { UserId = user.Id, RoleId = id });
+            }
+
+            try
+            {
+                return await CreateAsync(user, password);
+            }
+            catch (DbUpdateException exception) when (IsRefusedByDatabase(exception))
+            {
+                return IdentityResult.Failed("The database refused the account.");
+            }
+        }
+
+        /// <summary>
+        /// A key or a unique index refused a row, so the database took back the whole save. After any other error, such as a lost
+        /// connection, it is not known whether something was saved.
+        /// </summary>
+        private static bool IsRefusedByDatabase(DbUpdateException exception)
+        {
+            var number = (exception.GetBaseException() as SqlException)?.Number;
+            return number == 547 || number == 2601 || number == 2627;
         }
 
         /// <summary>

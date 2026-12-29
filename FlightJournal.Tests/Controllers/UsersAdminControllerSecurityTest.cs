@@ -46,8 +46,25 @@ namespace FlightJournal.Tests.Controllers
             var posts = Actions.Where(m => m.IsDefined(typeof(HttpPostAttribute), true)).ToList();
             var missing = posts.Where(m => !m.IsDefined(typeof(ValidateAntiForgeryTokenAttribute), true)).Select(m => m.Name).ToList();
 
-            Assert.AreEqual(3, posts.Count);
+            Assert.AreEqual(5, posts.Count);
             Assert.AreEqual(0, missing.Count, string.Join(", ", missing));
+        }
+
+        /// <summary>In an address, the typed names would reach server logs and telemetry.</summary>
+        [TestMethod]
+        public void SearchForPilots_IsPostOnly()
+        {
+            foreach (var name in new[] { "FindPilots", "PilotForUser" })
+                Assert.IsTrue(Actions.Single(m => m.Name == name).IsDefined(typeof(HttpPostAttribute), true), name);
+        }
+
+        /// <summary>The refusal of a text with a tag would quote the text, and errors are sent as telemetry.</summary>
+        [TestMethod]
+        public void SearchForPilots_AcceptsEveryText()
+        {
+            var validate = Actions.Single(m => m.Name == "FindPilots").GetCustomAttributes<ValidateInputAttribute>(true).Single();
+
+            Assert.IsFalse(validate.EnableValidation);
         }
     }
 }

@@ -2139,3 +2139,73 @@ msgstr ""
 #: FlightJournal.Web\Models\RoleGrantPolicy.cs
 msgid "An account with a role must have a verified address. Set the mark if you know that the address belongs to the person, or remove the roles."
 msgstr ""
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "Search by name or club"
+msgstr ""
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "Only active members can be chosen."
+msgstr ""
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "No active pilots found."
+msgstr ""
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "More pilots match. Type more of the name."
+msgstr ""
+
+#: FlightJournal.Web\Controllers\UserAdminController.cs
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "Choose a pilot from the list, or clear the field."
+msgstr ""
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "The address is not the pilot's. Check that you have chosen the right person."
+msgstr ""
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "This pilot already has an account:"
+msgstr ""
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "signs in by SMS"
+msgstr ""
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "Manager and Editor only work when a pilot is chosen."
+msgstr ""
+
+#: FlightJournal.Web\Models\PilotChoicePolicy.cs
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "The pilot can't be chosen, because the membership has ended or the pilot was deleted."
+msgstr ""
+
+#: FlightJournal.Web\Views\UsersAdmin\Create.cshtml
+msgid "Nothing was saved. Type the password again."
+msgstr ""
+
+#: FlightJournal.Web\Controllers\UserAdminController.cs
+msgid "An account with this address already exists."
+msgstr ""
+
+#: FlightJournal.Web\Views\UsersAdmin\Edit.cshtml
+msgid "{0} in {1}"
+msgstr ""
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "The role moves from {0} to {1}."
+msgstr ""
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "Remove link"
+msgstr ""
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "Without a pilot the roles Manager and Editor don't work. If one pilot matches the account, it is linked again when the person opens Settings. Remove the role to stop access."
+msgstr ""
+
+#: FlightJournal.Web\Controllers\UserAdminController.cs
+msgid "The link has been changed since you opened the page. Check it and save again."
+msgstr ""

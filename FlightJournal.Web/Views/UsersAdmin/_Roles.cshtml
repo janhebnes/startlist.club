@@ -1,0 +1,28 @@
+@* The roles with what they give, on Create and Edit *@
+@model IEnumerable<SelectListItem>
+
+@foreach (var item in Model)
+{
+    <div>
+        <blockquote class="blockquote" style="display:inline-block">
+            <p class="mb-0">
+                <input class="form-check-input" type="checkbox" name="SelectedRole" value="@item.Value" checked="@item.Selected" disabled="@item.Disabled" id="@item.Value" />
+                @item.Value
+            </p>
+            <footer class="blockquote-footer">
+                @if (item.Value == "Editor")
+                {
+                    @_(" can change or delete flights after the 48 hours where the user has a pilot binding and change locations and planes.")
+                }
+                else if (item.Value == "Manager")
+                {
+                    @_(" (Editor+) can manage pilots in the club where the user has a pilot binding.")
+                }
+                else if (item.Value == "Administrator")
+                {
+                    @_(" (Manager+) can manage users, clubs, startmethods and roles.")
+                }
+            </footer>
+        </blockquote>
+    </div>
+}

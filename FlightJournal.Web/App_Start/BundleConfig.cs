@@ -24,6 +24,9 @@ namespace FlightJournal.Web
                         "~/Scripts/jquery.validate.unobtrusive.js",
                         "~/Scripts/jquery.autocomplete-combobox.js"));
 
+            bundles.Add(new ScriptBundle("~/bundles/choosepilot").Include(
+                        "~/Scripts/choose-pilot.js"));
+
             // Use the development version of Modernizr to develop with and learn from. Then, when you're
             // ready for production, use the build tool at http://modernizr.com to pick only the tests you need.
             bundles.Add(new ScriptBundle("~/bundles/modernizr").Include(

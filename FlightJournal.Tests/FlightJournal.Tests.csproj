@@ -252,6 +252,9 @@
     <Compile Include="Integration\SmsAccountSignInTest.cs" />
     <Compile Include="Integration\SqlCommandCounter.cs" />
     <Compile Include="Integration\TrainingHistoryQueryTest.cs" />
+    <Compile Include="Integration\ChoosePilotTest.cs" />
+    <Compile Include="Models\ChoosePilotPageTest.cs" />
+    <Compile Include="Models\PilotChoicePolicyTest.cs" />
     <Compile Include="Migrations\DemoTrainingScenarioTest.cs" />
     <Compile Include="Models\FlightListWindowTest.cs" />
     <Compile Include="Models\PayerDisplayTest.cs" />

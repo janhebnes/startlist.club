@@ -42,7 +42,9 @@ namespace FlightJournal.Tests.Integration
             var http = A.Fake<HttpContextBase>();
             A.CallTo(() => http.Items).Returns(new Hashtable { ["owin.Environment"] = context.Environment });
             A.CallTo(() => http.User).Returns(context.Authentication.User);
+            A.CallTo(() => http.Request.Url).Returns(new Uri("http://localhost/"));
             controller.ControllerContext = new ControllerContext(http, new RouteData(), controller);
+            controller.Url = new UrlHelper(controller.ControllerContext.RequestContext, new RouteCollection());
             controller.ValueProvider = new NameValueCollectionValueProvider(values, CultureInfo.InvariantCulture);
 
             var method = typeof(TController).GetMethods().Single(m => m.Name == action && m.IsDefined(typeof(HttpPostAttribute), false) == post);

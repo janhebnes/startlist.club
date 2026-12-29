@@ -146,6 +146,16 @@ namespace FlightJournal.Tests.Models
         }
 
         [TestMethod]
+        public void Pilot_is_active_until_the_exit_date()
+        {
+            Assert.IsTrue(PilotLinkPolicy.IsActive(PilotWith(), Now));
+            Assert.IsTrue(PilotLinkPolicy.IsActive(PilotWith(exitDate: Now), Now));
+            Assert.IsTrue(PilotLinkPolicy.IsActive(PilotWith(exitDate: Now.AddDays(1)), Now));
+            Assert.IsFalse(PilotLinkPolicy.IsActive(PilotWith(exitDate: Now.Date), Now));
+            Assert.IsFalse(PilotLinkPolicy.IsActive(null, Now));
+        }
+
+        [TestMethod]
         public void Missing_user_or_pilot_is_not_a_match()
         {
             Assert.IsFalse(CanLink(null, PilotWith(Email, Phone)));
