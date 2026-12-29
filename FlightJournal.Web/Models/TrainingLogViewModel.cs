@@ -359,9 +359,9 @@ public class TrainingProgramViewModel
             Name = intro.Any() ? $"{lesson.Name}-{intro}" : lesson.Name;
             Description = lesson.Purpose;
             if(lesson.CanHaveDualFlightDuration)
-                Description += "\n\n" + _("Valid for dual flights") + " &#x2713";
+                Description += "\n\n" + _("Valid for dual flights") + " &#x2713;";
             if (lesson.CanHaveSoloFlightDuration)
-                Description += "\n\n" + _("Valid for solo flights") + " &#x2713";
+                Description += "\n\n" + _("Valid for solo flights") + " &#x2713;";
             Precondition = lesson.Precondition;
             DisplayOrder = lesson.DisplayOrder;
             Exercises = lesson.Exercises.Select(ex => new TrainingExerciseWithOverallStatusViewModel(ex, db)).ToList();
