@@ -1285,6 +1285,26 @@ msgstr "Redigering begrænses efter 48 timer."
 msgid "{0} logbooks {1} take-offs {2} hours"
 msgstr "{0} logbøger {1} starter {2} timer"
 
+#: FlightJournal.Web\Views\Report\Index.cshtml:117
+msgid "Sign in to open the start list"
+msgstr "Log ind for at åbne startlisten"
+
+#: FlightJournal.Web\Views\Error\PilotNotFound.cshtml:2
+msgid "This page is for active members of a club"
+msgstr "Denne side er for aktive medlemmer af en klub"
+
+#: FlightJournal.Web\Views\Error\PilotNotFound.cshtml:7
+msgid "Your account is not linked to an active pilot profile. The link is made with the e-mail address or phone number your club has registered for you."
+msgstr "Din bruger er ikke knyttet til en aktiv pilotprofil. Tilknytningen sker med den e-mailadresse eller det mobilnummer, som din klub har registreret for dig."
+
+#: FlightJournal.Web\Views\Error\PilotNotFound.cshtml:10
+msgid "Link your account to a pilot profile"
+msgstr "Knyt din bruger til en pilotprofil"
+
+#: FlightJournal.Web\Views\Error\PilotNotFound.cshtml:13
+msgid "If that doesn't work, ask your club to check the registered e-mail address, phone number and exit date."
+msgstr "Hvis det ikke virker, så bed din klub om at kontrollere den registrerede e-mailadresse, mobilnummeret og udmeldelsesdatoen."
+
 #: FlightJournal.Web\Views\Report\Index.cshtml:318
 #, csharp-format
 msgid "No flights registered on {0}"

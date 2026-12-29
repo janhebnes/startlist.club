@@ -1271,6 +1271,26 @@ msgstr ""
 msgid "{0} logbooks {1} take-offs {2} hours"
 msgstr ""
 
+#: FlightJournal.Web\Views\Report\Index.cshtml:117
+msgid "Sign in to open the start list"
+msgstr ""
+
+#: FlightJournal.Web\Views\Error\PilotNotFound.cshtml:2
+msgid "This page is for active members of a club"
+msgstr ""
+
+#: FlightJournal.Web\Views\Error\PilotNotFound.cshtml:7
+msgid "Your account is not linked to an active pilot profile. The link is made with the e-mail address or phone number your club has registered for you."
+msgstr ""
+
+#: FlightJournal.Web\Views\Error\PilotNotFound.cshtml:10
+msgid "Link your account to a pilot profile"
+msgstr ""
+
+#: FlightJournal.Web\Views\Error\PilotNotFound.cshtml:13
+msgid "If that doesn't work, ask your club to check the registered e-mail address, phone number and exit date."
+msgstr ""
+
 #: FlightJournal.Web\Views\Report\Index.cshtml:318
 #, csharp-format
 msgid "No flights registered on {0}"

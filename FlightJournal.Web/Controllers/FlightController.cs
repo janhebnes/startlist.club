@@ -4,6 +4,7 @@ using System.Data.Entity;
 using System.Linq;
 using System.Web.Mvc;
 using FlightJournal.Web.Extensions;
+using FlightJournal.Web.Filters;
 using FlightJournal.Web.Hubs;
 using FlightJournal.Web.Models;
 using Microsoft.Ajax.Utilities;
@@ -21,6 +22,7 @@ namespace FlightJournal.Web.Controllers
         private FlightContext db = new FlightContext();
         private TelemetryClient telemetryClient = new TelemetryClient();
 
+        [FlightListAccess]
         public ViewResult Index(int? skip, int? take, int? locationid)
         {
             int skipRecords = skip.HasValue ? skip.Value : 0;
@@ -50,7 +52,7 @@ namespace FlightJournal.Web.Controllers
         }
 
         // POST: /Flight/History
-        [Authorize]
+        [FlightListAccess(SignedOut = SignedOutVisitor.SignIn)]
         public ViewResult History(int? skip, int? take, int? locationid)
         {
             ViewBag.Skip = skip.HasValue ? skip.Value : 0;
@@ -74,6 +76,7 @@ namespace FlightJournal.Web.Controllers
             return View(flightshistory);
         }
 
+        [FlightListAccess]
         public ViewResult Grid(DateTime? date, int? locationid)
         {
             ViewBag.Date = date.HasValue ? date.Value : DateTime.Today;
@@ -98,12 +101,14 @@ namespace FlightJournal.Web.Controllers
             return View(new GridViewModel(flightsToday, trainingBarometersByPilot));
         }
 
+        [FlightListAccess]
         public ViewResult Date(DateTime date)
         {
             var flights = this.db.Flights.Where(s => s.Date == date).OrderByDescending(s => s.Departure).ToList().Where(f => f.IsCurrent());
             return View("index", flights);
         }
 
+        [FlightListAccess(SignedOut = SignedOutVisitor.SignIn)]
         public ViewResult Details(Guid id)
         {
             Flight flight = this.db.Flights.Where(f => f.FlightId == id).Include("Plane").Include("StartedFrom").Include("LandedOn").Include("Pilot").Include("PilotBackseat").Include("Betaler").Include("StartType").FirstOrDefault();
@@ -112,6 +117,7 @@ namespace FlightJournal.Web.Controllers
             return View(flight);
         }
 
+        [FlightListAccess(SignedOut = SignedOutVisitor.SignIn)]
         public ViewResult ChangeHistory(Guid id)
         {
             ViewBag.FlightId = id;
@@ -513,6 +519,7 @@ namespace FlightJournal.Web.Controllers
 
 
         [HttpGet]
+        [Authorize]
         public JsonResult GetLastLandingTachoForPlane(int planeId)
         {
             var lastTacho = this.db.Flights.Where(f => f.PlaneId == planeId && f.TachoLanding.HasValue)

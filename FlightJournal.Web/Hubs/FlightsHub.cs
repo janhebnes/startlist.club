@@ -4,6 +4,7 @@ using Microsoft.AspNet.SignalR;
 
 namespace FlightJournal.Web.Hubs
 {
+    [Authorize]
     public class FlightsHub : Hub<IFlightsHubClient>
     {
         private static readonly IHubContext<IFlightsHubClient> HubContext =

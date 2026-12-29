@@ -411,6 +411,8 @@
     <Compile Include="Controllers\CodePlaygroundController.cs" />
     <Compile Include="Controllers\CommentaryTypeAdminController.cs" />
     <Compile Include="Controllers\DbHelper.cs" />
+    <Compile Include="Filters\FlightListAccessAttribute.cs" />
+    <Compile Include="Models\MemberAccess.cs" />
     <Compile Include="Filters\NoCacheAttribute.cs" />
     <Compile Include="Filters\ValidateJsonAntiForgeryTokenAttribute.cs" />
     <Compile Include="Migrations\FlightContext\202305211838246_Add club option to mask pilot identities is user is not logged in %28NSF%29.cs" />
