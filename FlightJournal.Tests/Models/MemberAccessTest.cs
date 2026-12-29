@@ -7,6 +7,7 @@ using System.Linq;
 using System.Security.Claims;
 using System.Web;
 using FakeItEasy;
+using FlightJournal.Web.Extensions;
 using FlightJournal.Web.Models;
 using Microsoft.AspNet.Identity.EntityFramework;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -100,6 +101,38 @@ namespace FlightJournal.Tests.Models
         {
             Assert.IsFalse(MemberAccess.CanSeeFlightLists(Request(signedIn: true, pilot: NoPilot, role: "Manager")));
             Assert.IsFalse(MemberAccess.CanSeeFlightLists(Request(signedIn: true, pilot: NoPilot, role: "Editor")));
+        }
+
+        [TestMethod]
+        public void Nobody_changes_flights_without_an_active_pilot()
+        {
+            var noUser = A.Fake<HttpContextBase>();
+            A.CallTo(() => noUser.User).Returns(null);
+
+            Assert.IsFalse(MemberAccess.CanChangeFlights(null));
+            Assert.IsFalse(MemberAccess.CanChangeFlights(noUser));
+            Assert.IsFalse(MemberAccess.CanChangeFlights(Request(signedIn: false)));
+            Assert.IsFalse(MemberAccess.CanChangeFlights(Request(signedIn: false, pilot: ActivePilot)));
+            Assert.IsFalse(MemberAccess.CanChangeFlights(Request(signedIn: true, pilot: NoPilot)));
+            Assert.IsFalse(MemberAccess.CanChangeFlights(Request(signedIn: true, pilot: NoPilot, role: "Manager")));
+            Assert.IsFalse(MemberAccess.CanChangeFlights(Request(signedIn: true, pilot: NoPilot, role: "Editor")));
+        }
+
+        [TestMethod]
+        public void Active_pilot_changes_flights_with_and_without_a_role()
+        {
+            foreach (var role in new[] { null, "Editor", "Manager", "Administrator" })
+                Assert.IsTrue(MemberAccess.CanChangeFlights(Request(signedIn: true, pilot: ActivePilot, role: role)), role ?? "no role");
+        }
+
+        [TestMethod]
+        public void Administrator_without_a_pilot_changes_flights_of_any_date()
+        {
+            var request = Request(signedIn: true, pilot: NoPilot, role: "Administrator");
+
+            Assert.IsTrue(MemberAccess.CanChangeFlights(request));
+            Assert.IsTrue(request.User.IsEditor());
+            Assert.IsTrue(FlightEditPolicy.CanEdit(new DateTime(2014, 6, 21), request.User.IsEditor(), new DateTime(2026, 12, 29)));
         }
     }
 
@@ -199,14 +232,44 @@ namespace FlightJournal.Tests.Models
         [TestCategory("Integration")]
         public void Pilot_without_an_exit_date_has_access()
         {
-            Assert.IsTrue(MemberAccess.CanSeeFlightLists(RequestFor(exitDate: null)));
+            var request = RequestFor(exitDate: null);
+
+            Assert.IsTrue(MemberAccess.CanSeeFlightLists(request));
+            Assert.IsTrue(MemberAccess.CanChangeFlights(request));
         }
 
         [TestMethod]
         [TestCategory("Integration")]
         public void Pilot_with_a_future_exit_date_has_access()
         {
-            Assert.IsTrue(MemberAccess.CanSeeFlightLists(RequestFor(DateTime.Now.AddDays(10))));
+            var request = RequestFor(DateTime.Now.AddDays(10));
+
+            Assert.IsTrue(MemberAccess.CanSeeFlightLists(request));
+            Assert.IsTrue(MemberAccess.CanChangeFlights(request));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Active_pilot_changes_flights_also_when_another_club_is_chosen()
+        {
+            var request = RequestFor(exitDate: null);
+            request.Items["CurrentClub"] = new Club { ClubId = -1, ShortName = "OTHER" };
+
+            Assert.IsTrue(MemberAccess.CanChangeFlights(request));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Manager_whose_exit_date_has_passed_does_not_change_flights()
+        {
+            Assert.IsFalse(MemberAccess.CanChangeFlights(RequestFor(DateTime.Now.AddDays(-10), role: "Manager")));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Editor_whose_exit_date_has_passed_does_not_change_flights()
+        {
+            Assert.IsFalse(MemberAccess.CanChangeFlights(RequestFor(DateTime.Now.AddDays(-10), role: "Editor")));
         }
 
         [TestMethod]
@@ -218,6 +281,7 @@ namespace FlightJournal.Tests.Models
             Assert.IsNull(_userDb.Users.Find(_userId).Pilot);
             Assert.IsFalse(MemberAccess.IsActivePilot(request));
             Assert.IsFalse(MemberAccess.CanSeeFlightLists(request));
+            Assert.IsFalse(MemberAccess.CanChangeFlights(request));
         }
 
         [TestMethod]
@@ -228,6 +292,7 @@ namespace FlightJournal.Tests.Models
 
             Assert.IsFalse(MemberAccess.IsActivePilot(request));
             Assert.IsTrue(MemberAccess.CanSeeFlightLists(request));
+            Assert.IsTrue(MemberAccess.CanChangeFlights(request));
         }
     }
 }

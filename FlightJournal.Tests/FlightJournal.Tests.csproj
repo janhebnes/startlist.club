@@ -235,7 +235,11 @@
     <Compile Include="Controllers\LanguageControllerTest.cs" />
     <Compile Include="Integration\AvailableDatesCacheTest.cs" />
     <Compile Include="Integration\DemoTrainingSeederTest.cs" />
+    <Compile Include="Integration\FlightChangeWindowTest.cs" />
+    <Compile Include="Integration\FlightActionTest.cs" />
+    <Compile Include="Integration\FlightChangedByTest.cs" />
     <Compile Include="Integration\ReportExportTest.cs" />
+    <Compile Include="Integration\FlightTimesChangedByTest.cs" />
     <Compile Include="Integration\ReportLoadTest.cs" />
     <Compile Include="Integration\SignInApp.cs" />
     <Compile Include="Integration\SmsAccountSignInTest.cs" />

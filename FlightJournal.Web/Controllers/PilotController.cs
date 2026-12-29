@@ -169,11 +169,12 @@ namespace FlightJournal.Web.Controllers
                         .Where(x => x.HasTrainingData || trainingFlightIds.Contains(x.FlightId))
                         .ToList(); // Materialize the filtered results
 
+                    var changedBy = MemberAccess.ChangedBy(HttpContext);
                     foreach (var f in validAffectedFlights)
                     {
                         db.Entry(f).State = EntityState.Modified;
                         f.LastUpdated = DateTime.Now;
-                        f.LastUpdatedBy = User.Pilot().ToString();
+                        f.LastUpdatedBy = changedBy;
                         // don't notify - would create too much noise when done in a mass edit
                         // FlightsHub.NotifyFlightChanged(f.FlightId, Guid.Empty);
                     }

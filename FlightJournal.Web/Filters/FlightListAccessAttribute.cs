@@ -17,17 +17,21 @@ namespace FlightJournal.Web.Filters
     }
 
     /// <summary>
-    /// Shows a page to those who can see the flight lists (<see cref="MemberAccess.CanSeeFlightLists"/>). Someone signed in
-    /// without an active pilot gets the page about linking an account, never the sign-in page, so there is no loop.
+    /// Opens an action to those who can see the flight lists (<see cref="MemberAccess.CanSeeFlightLists"/>), or with
+    /// <see cref="ToChange"/> to those who can change flights (<see cref="MemberAccess.CanChangeFlights"/>). Someone signed
+    /// in without an active pilot gets the page about linking an account, never the sign-in page, so there is no loop.
     /// </summary>
     [AttributeUsage(AttributeTargets.Method)]
     public sealed class FlightListAccessAttribute : AuthorizeAttribute
     {
         public SignedOutVisitor SignedOut { get; set; } = SignedOutVisitor.DayReport;
 
+        /// <summary>Set on every action that changes a flight, and on the forms for it.</summary>
+        public bool ToChange { get; set; }
+
         protected override bool AuthorizeCore(HttpContextBase httpContext)
         {
-            return MemberAccess.CanSeeFlightLists(httpContext);
+            return ToChange ? MemberAccess.CanChangeFlights(httpContext) : MemberAccess.CanSeeFlightLists(httpContext);
         }
 
         protected override void HandleUnauthorizedRequest(AuthorizationContext filterContext)

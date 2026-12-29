@@ -122,6 +122,18 @@ namespace FlightJournal.Tests.Filters
         }
 
         [TestMethod]
+        public void Changing_a_flight_needs_an_active_pilot_or_an_administrator()
+        {
+            var filter = new FlightListAccessAttribute { ToChange = true, SignedOut = SignedOutVisitor.SignIn };
+
+            Assert.IsInstanceOfType(Run(filter, SignedOut, club: "ØSF"), typeof(HttpUnauthorizedResult));
+            foreach (var role in new[] { null, "Manager", "Editor" })
+                AssertPilotNotFound(Run(filter, MemberAccessTest.Request(true, MemberAccessTest.NoPilot, role), club: "ØSF"));
+            Assert.IsNull(Run(filter, MemberAccessTest.Request(true, MemberAccessTest.ActivePilot), club: "ØSF"));
+            Assert.IsNull(Run(filter, MemberAccessTest.Request(true, MemberAccessTest.NoPilot, "Administrator"), club: "ØSF"));
+        }
+
+        [TestMethod]
         [TestCategory("Integration")] // the club part of the address is checked against the clubs in the database
         public void Day_report_redirect_gives_the_expected_address()
         {
@@ -179,19 +191,28 @@ namespace FlightJournal.Tests.Filters
                 var filter = FlightActions().Single(m => m.Name == e.Action).GetCustomAttribute<FlightListAccessAttribute>();
                 Assert.IsNotNull(filter, e.Action);
                 Assert.AreEqual(e.SignedOut, filter.SignedOut, e.Action);
+                Assert.IsFalse(filter.ToChange, e.Action);
             }
         }
 
         [TestMethod]
-        public void Every_other_flight_action_requires_sign_in()
+        public void Every_other_flight_action_follows_the_rule_for_changes()
         {
-            var open = FlightActions()
-                .Where(m => !m.IsDefined(typeof(AuthorizeAttribute), true))
-                .Select(m => m.Name)
+            var reading = new[] { "Index", "Grid", "Date", "History", "Details", "ChangeHistory" };
+
+            // By method, not by name, so both halves of a form are covered, and a new action without the rule fails
+            var missing = FlightActions()
+                .Where(m => !reading.Contains(m.Name))
+                .Where(m =>
+                {
+                    var filter = m.GetCustomAttribute<FlightListAccessAttribute>();
+                    return filter == null || !filter.ToChange || filter.SignedOut != SignedOutVisitor.SignIn;
+                })
+                .Select(m => m.ToString())
                 .OrderBy(n => n, StringComparer.Ordinal)
                 .ToList();
 
-            Assert.AreEqual("", string.Join(", ", open));
+            Assert.AreEqual("", string.Join(", ", missing));
         }
 
         [TestMethod]

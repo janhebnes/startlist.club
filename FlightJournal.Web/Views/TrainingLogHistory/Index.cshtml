@@ -1,4 +1,5 @@
 ﻿@using FlightJournal.Web.Extensions
+@using FlightJournal.Web.Models
 @model FlightJournal.Web.Controllers.TrainingFlightHistoryViewModel
 
 @{
@@ -76,7 +77,7 @@
                     <td>@f.Note</td>
                     <td>@validationMarker</td>
                     <td>
-                        @if (Request.IsPilot() && f.IsCurrentClubPilots)
+                        @if (MemberAccess.CanChangeFlights(Context) && f.IsCurrentClubPilots)
                         {
                             if (User.IsEditor() || f.Date.AddDays(3) >= DateTime.Now)
                             {
