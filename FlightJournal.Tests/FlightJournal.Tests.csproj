@@ -219,6 +219,9 @@
     <Compile Include="Configuration\DisplayTemplateTest.cs" />
     <Compile Include="Configuration\NoOgnFlightLogTest.cs" />
     <Compile Include="Configuration\ViewOutputConventionTest.cs" />
+    <Compile Include="Configuration\PhoneCodeTranslationsTest.cs" />
+    <Compile Include="Integration\PhoneCodeAttemptsTest.cs" />
+    <Compile Include="Models\AttemptLimiterTest.cs" />
     <Compile Include="Controllers\AboutControllerTest.cs" />
     <Compile Include="Controllers\TrainingLogControllerSecurityTest.cs" />
     <Compile Include="Filters\FlightListAccessAttributeTest.cs" />

@@ -12,6 +12,7 @@ using System.Web;
 using System.Web.Mvc;
 using FlightJournal.Web.Configuration;
 using FlightJournal.Web.Extensions;
+using FlightJournal.Web.Translations;
 using FlightJournal.Web.Validators;
 using SignInStatus = FlightJournal.Web.Models.SignInStatus;
 
@@ -53,6 +54,11 @@ namespace FlightJournal.Web.Controllers
         [AllowAnonymous]
         public ActionResult Login(string returnUrl)
         {
+            return LoginPage(returnUrl, Demo.IsDemoEnvironment() ? LoginViewModel.State.Demo : LoginViewModel.State.Login);
+        }
+
+        private ActionResult LoginPage(string returnUrl, LoginViewModel.State state)
+        {
             ViewBag.ReturnUrl = returnUrl;
             ViewBag.LiveDemoMemberships = Demo.GetLiveDemoMemberships();
             ViewBag.EnableDemo = Demo.IsDemoEnvironment();
@@ -60,7 +66,7 @@ namespace FlightJournal.Web.Controllers
 
             var initialModel = new LoginViewModel()
             {
-                LoginState = ViewBag.EnableDemo ? LoginViewModel.State.Demo : LoginViewModel.State.Login
+                LoginState = state
             };
 
             var lastEmailLogin = Request.Cookies["LastEmailLogin"];
@@ -69,7 +75,7 @@ namespace FlightJournal.Web.Controllers
                 initialModel.Email = lastEmailLogin.Value;
             }
 
-            return View(initialModel);
+            return View("Login", initialModel);
         }
 
         [AllowAnonymous]
@@ -242,9 +248,18 @@ namespace FlightJournal.Web.Controllers
                         return RedirectToAction("EmailNotConfirmed"); // State should not be possible to reach on mobil login accounts
                     case SignInStatus.LockedOut:
                         return View("Lockout");
+                    case SignInStatus.NewCodeNeeded:
+                        // Back to the form for the number, which sends a new code
+                        model.MobilNumberValidated = false;
+                        ModelState.AddModelError("MobilNumber", _("Too many wrong codes. Request a new code."));
+                        return View("Login", model);
+                    case SignInStatus.Expired:
+                        model.MobilNumberValidated = false;
+                        ModelState.AddModelError("MobilNumber", _("The sign-in has expired. Request a new code."));
+                        return View("Login", model);
                     case SignInStatus.Failure:
                     default:
-                        ModelState.AddModelError("VerifyCode", "Invalid code");
+                        ModelState.AddModelError("VerifyCode", _("The code is not correct. Check it and try again."));
                         return View("Login", model);
                 }
             }    
@@ -292,9 +307,15 @@ namespace FlightJournal.Web.Controllers
                     return RedirectToAction("EmailNotConfirmed");
                 case SignInStatus.LockedOut:
                     return View("Lockout");
+                case SignInStatus.NewCodeNeeded:
+                    ModelState.AddModelError("", _("Too many wrong codes. Request a new code."));
+                    return await SendCodePage(model.ReturnUrl);
+                case SignInStatus.Expired:
+                    ModelState.AddModelError("", _("The sign-in has expired. Sign in again."));
+                    return LoginPage(model.ReturnUrl, LoginViewModel.State.Login);
                 case SignInStatus.Failure:
                 default:
-                    ModelState.AddModelError("", "Invalid code.");
+                    ModelState.AddModelError("", _("The code is not correct. Check it and try again."));
                     return View(model);
             }
         }
@@ -549,7 +570,12 @@ namespace FlightJournal.Web.Controllers
         //
         // GET: /Account/SendCode
         [AllowAnonymous]
-        public async Task<ActionResult> SendCode(string returnUrl)
+        public Task<ActionResult> SendCode(string returnUrl)
+        {
+            return SendCodePage(returnUrl);
+        }
+
+        private async Task<ActionResult> SendCodePage(string returnUrl)
         {
             var userId = await SignInHelper.GetVerifiedUserIdAsync();
             if (userId == null)
@@ -560,7 +586,7 @@ namespace FlightJournal.Web.Controllers
             var factorOptions = userFactors
                 .Where(purpose => purpose != "PhoneCode" || SmsAvailable)
                 .Select(purpose => new SelectListItem { Text = purpose, Value = purpose }).ToList();
-            return View(new SendCodeViewModel { Providers = factorOptions, ReturnUrl = returnUrl });
+            return View("SendCode", new SendCodeViewModel { Providers = factorOptions, ReturnUrl = returnUrl });
         }
 
         //
@@ -713,6 +739,11 @@ namespace FlightJournal.Web.Controllers
             {
                 return HttpContext.GetOwinContext().Authentication;
             }
+        }
+
+        private static string _(string text)
+        {
+            return Internationalization.GetText(text, Internationalization.LanguageCode);
         }
 
         private void AddErrors(IdentityResult result)

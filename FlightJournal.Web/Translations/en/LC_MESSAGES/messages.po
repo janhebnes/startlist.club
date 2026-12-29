@@ -1,3 +1,36 @@
+#: FlightJournal.Web\Controllers\AccountController.cs
+#: FlightJournal.Web\Controllers\ManageController.cs
+msgid "The code is not correct. Check it and try again."
+msgstr ""
+
+#: FlightJournal.Web\Controllers\AccountController.cs
+msgid "Too many wrong codes. Request a new code."
+msgstr ""
+
+#: FlightJournal.Web\Controllers\AccountController.cs
+msgid "The sign-in has expired. Request a new code."
+msgstr ""
+
+#: FlightJournal.Web\Controllers\AccountController.cs
+msgid "The sign-in has expired. Sign in again."
+msgstr ""
+
+#: FlightJournal.Web\Controllers\ManageController.cs
+msgid "Too many wrong codes. Wait 15 minutes, and then request a new code."
+msgstr ""
+
+#: FlightJournal.Web\Controllers\ManageController.cs
+msgid "The phone number cannot be confirmed right now. Try again tomorrow."
+msgstr ""
+
+#: FlightJournal.Web\Controllers\ManageController.cs
+msgid "A code has just been sent. Wait a minute before you request a new one."
+msgstr ""
+
+#: FlightJournal.Web\Controllers\ManageController.cs
+msgid "The code could not be sent right now. Try again later."
+msgstr ""
+
 #: FlightJournal.Web\Controllers\TrainingLogHistoryController.cs:48
 msgid "All training flights"
 msgstr ""

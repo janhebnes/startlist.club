@@ -1,4 +1,5 @@
 ﻿using System.Configuration;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Mail;
@@ -354,20 +355,53 @@ namespace FlightJournal.Web.Models
         UnConfirmed,
         LockedOut,
         RequiresTwoFactorAuthentication,
-        Failure
+        Failure,
+        /// <summary>The sign-in has used up its wrong codes. It continues with a new code; the account isn't locked.</summary>
+        NewCodeNeeded,
+        /// <summary>The sign-in has been open for too long, or was never started. It must be started again.</summary>
+        Expired
     }
 
     // These help with sign and two factor (will possibly be moved into identity framework itself)
     public class SignInHelper
     {
-        public SignInHelper(ApplicationUserManager userManager, IAuthenticationManager authManager)
+        public SignInHelper(ApplicationUserManager userManager, IAuthenticationManager authManager, AttemptLimiter attempts = null)
         {
             UserManager = userManager;
             AuthenticationManager = authManager;
+            _attempts = attempts ?? AttemptLimiter.Shared;
         }
+
+        private readonly AttemptLimiter _attempts;
 
         public ApplicationUserManager UserManager { get; private set; }
         public IAuthenticationManager AuthenticationManager { get; private set; }
+
+        /// <summary>
+        /// Kept in the two-factor cookie for each code that is sent: when, and a random id. Wrong codes are counted for it, and
+        /// never for the account or the number, so nobody can use up somebody else's attempts.
+        /// </summary>
+        internal const string AttemptClaim = "FlightJournal:SignInAttempt";
+
+        internal static string NewAttempt(DateTime startedUtc)
+        {
+            return startedUtc.Ticks.ToString(CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N");
+        }
+
+        /// <summary>False when the attempt is missing, or older than its count is kept.</summary>
+        private bool CanContinue(string attempt)
+        {
+            return long.TryParse((attempt ?? "").Split('-')[0], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks)
+                   && _attempts.UtcNow.Ticks - ticks < PhoneCodeLimits.WrongPerSignIn.Window.Ticks;
+        }
+
+        private void StartTwoFactor(string userId)
+        {
+            var identity = new ClaimsIdentity(DefaultAuthenticationTypes.TwoFactorCookie);
+            identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, userId));
+            identity.AddClaim(new Claim(AttemptClaim, NewAttempt(_attempts.UtcNow)));
+            AuthenticationManager.SignIn(identity);
+        }
 
         public async Task SignInAsync(ApplicationUser user, bool isPersistent, bool rememberBrowser)
         {
@@ -385,15 +419,26 @@ namespace FlightJournal.Web.Models
             }
         }
 
+        /// <summary>Sends a new code to the user who is signing in, with a new set of attempts.</summary>
         public async Task<bool> SendTwoFactorCode(string provider)
         {
             var userId = await GetVerifiedUserIdAsync();
-            return await SendTwoFactorCode(provider, userId);
+            if (!await SendTwoFactorCode(provider, userId))
+            {
+                return false;
+            }
+            StartTwoFactor(userId);
+            return true;
         }
 
         public async Task<bool> SendTwoFactorCode(string provider, string userId)
         {
             if (userId == null)
+            {
+                return false;
+            }
+            // The library doesn't check this. Nothing would be sent, and the sign-in must not get new attempts for it
+            if (!(await UserManager.GetValidTwoFactorProvidersAsync(userId)).Contains(provider))
             {
                 return false;
             }
@@ -406,6 +451,8 @@ namespace FlightJournal.Web.Models
             }
             catch (SmsDeliveryException)
             {
+                // No attempts without a code: a sign-in started by this request is dropped
+                AuthenticationManager.AuthenticationResponseGrant = null;
                 return false;   // already reported with codes in SmsService; the caller shows "unable to send"
             }
             return true;
@@ -413,12 +460,13 @@ namespace FlightJournal.Web.Models
 
         public async Task<string> GetVerifiedUserIdAsync()
         {
+            return (await GetTwoFactorIdentityAsync())?.GetUserId();
+        }
+
+        private async Task<ClaimsIdentity> GetTwoFactorIdentityAsync()
+        {
             var result = await AuthenticationManager.AuthenticateAsync(DefaultAuthenticationTypes.TwoFactorCookie);
-            if (result != null && result.Identity != null && !String.IsNullOrEmpty(result.Identity.GetUserId()))
-            {
-                return result.Identity.GetUserId();
-            }
-            return null;
+            return String.IsNullOrEmpty(result?.Identity?.GetUserId()) ? null : result.Identity;
         }
 
         public async Task<bool> HasBeenVerified()
@@ -428,17 +476,12 @@ namespace FlightJournal.Web.Models
 
         public async Task<SignInStatus> TwoFactorSignIn(string provider, string code, bool isPersistent, bool rememberBrowser)
         {
-            var userId = await GetVerifiedUserIdAsync();
-            return await TwoFactorSignIn(provider, code, isPersistent, rememberBrowser, userId);
-        }
-
-        public async Task<SignInStatus> TwoFactorSignIn(string provider, string code, bool isPersistent, bool rememberBrowser, string userId)
-        {
-            if (userId == null)
+            var identity = await GetTwoFactorIdentityAsync();
+            if (identity == null)
             {
-                return SignInStatus.Failure;
+                return SignInStatus.Expired;
             }
-            var user = await UserManager.FindByIdAsync(userId);
+            var user = await UserManager.FindByIdAsync(identity.GetUserId());
             if (user == null)
             {
                 return SignInStatus.Failure;
@@ -451,8 +494,21 @@ namespace FlightJournal.Web.Models
             {
                 return SignInStatus.UnConfirmed;
             }
+            var attemptId = identity.FindFirstValue(AttemptClaim);
+            if (!CanContinue(attemptId))
+            {
+                return SignInStatus.Expired;
+            }
+            // Counted before the code is checked, and given back if it is right
+            var wrongCodes = PhoneCodeLimits.WrongPerSignIn.For(attemptId);
+            var attempt = _attempts.TryBegin(out _, wrongCodes);
+            if (attempt == null)
+            {
+                return SignInStatus.NewCodeNeeded;
+            }
             if (await UserManager.VerifyTwoFactorTokenAsync(user.Id, provider, code))
             {
+                _attempts.GiveBack(attempt);
                 // When token is verified correctly, clear the access failed count used for lockout
                 await UserManager.ResetAccessFailedCountAsync(user.Id);
                 await SignInAsync(user, isPersistent, rememberBrowser);
@@ -460,7 +516,11 @@ namespace FlightJournal.Web.Models
             }
             // If the token is incorrect, record the failure which also may cause the user to be locked out
             await UserManager.AccessFailedAsync(user.Id);
-            return SignInStatus.Failure;
+            if (await UserManager.IsLockedOutAsync(user.Id))
+            {
+                return SignInStatus.LockedOut;
+            }
+            return _attempts.Blocking(wrongCodes) != null ? SignInStatus.NewCodeNeeded : SignInStatus.Failure;
         }
 
         public async Task<SignInStatus> ExternalSignIn(ExternalLoginInfo loginInfo, bool isPersistent)
@@ -494,9 +554,7 @@ namespace FlightJournal.Web.Models
                  await UserManager.GetTwoFactorEnabledAsync(user.Id) &&
                  !await AuthenticationManager.TwoFactorBrowserRememberedAsync(user.Id)))
             {
-                var identity = new ClaimsIdentity(DefaultAuthenticationTypes.TwoFactorCookie);
-                identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, user.Id));
-                AuthenticationManager.SignIn(identity);
+                StartTwoFactor(user.Id);
                 return SignInStatus.RequiresTwoFactorAuthentication;
             }
             await SignInAsync(user, isPersistent, false);
@@ -597,6 +655,11 @@ namespace FlightJournal.Web.Models
                     //return SignInStatus.Failure;
                 }
                 result = UserManager.SetLockoutEnabled(user.Id, false);
+                if (!result.Succeeded)
+                {
+                    // The sign-in works, but wrong codes could lock the number for everyone who uses it
+                    System.Diagnostics.Trace.TraceError("Lockout could not be switched off for a new account that signs in by SMS");
+                }
                 return await SignInOrTwoFactor(user, isPersistent);
             }
             if (await UserManager.IsLockedOutAsync(user.Id))
