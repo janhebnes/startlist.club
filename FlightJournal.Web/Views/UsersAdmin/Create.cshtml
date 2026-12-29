@@ -1,4 +1,4 @@
-﻿@model FlightJournal.Web.Models.RegisterViewModel
+@model FlightJournal.Web.Models.CreateUserViewModel
 @{
     ViewBag.Title = _("Create");
 }
@@ -11,6 +11,20 @@
     <h4>@_("Create a new account.")</h4>
     <hr />
     @Html.ValidationSummary("", new { @class = "text-error" })
+    if (Model.ExistingAccountId != null)
+    {
+        <p><a href="@Url.Action("Edit", "UsersAdmin", new { id = Model.ExistingAccountId })" target="_blank" rel="noopener">@Model.Email</a></p>
+    }
+    if (Model.NotSaved)
+    {
+        <p><strong>@_("Nothing was saved. Type the password again.")</strong></p>
+    }
+    <div class="form-group">
+        <label class="col-md-2 control-label" for="PilotSearch">@_("Pilot")</label>
+        <div class="col-md-10">
+            @Html.Partial("_PilotChoice", Model.Pilot)
+        </div>
+    </div>
     <div class="form-group">
         @Html.LabelFor(m => m.Email, new { @class = "col-md-2 control-label" })
         <div class="col-md-10">
@@ -21,13 +35,19 @@
     <div class="form-group">
         @Html.LabelFor(m => m.Password, new { @class = "col-md-2 control-label" })
         <div class="col-md-10">
-            @Html.PasswordFor(m => m.Password, new { @class = "form-control" })
+            @Html.PasswordFor(m => m.Password, new { @class = "form-control", autocomplete = "new-password" })
         </div>
     </div>
     <div class="form-group">
         @Html.LabelFor(m => m.ConfirmPassword, new { @class = "col-md-2 control-label" })
         <div class="col-md-10">
-            @Html.PasswordFor(m => m.ConfirmPassword, new { @class = "form-control" })
+            @Html.PasswordFor(m => m.ConfirmPassword, new { @class = "form-control", autocomplete = "new-password" })
+        </div>
+    </div>
+    <div class="form-group">
+        <label class="col-md-2 control-label">@_("Roles")</label>
+        <div class="col-md-10">
+            @Html.Partial("_Roles", Model.RolesList)
         </div>
     </div>
 
@@ -40,4 +60,5 @@
 
 @section Scripts {
     @Scripts.Render("~/bundles/jqueryval")
+    @Scripts.Render("~/bundles/choosepilot")
 }

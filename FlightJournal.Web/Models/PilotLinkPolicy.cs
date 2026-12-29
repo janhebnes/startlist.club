@@ -26,9 +26,15 @@ namespace FlightJournal.Web.Models
             return user != null && user.PhoneNumberConfirmed ? ComparablePhone(user.PhoneNumber) : null;
         }
 
+        /// <summary>The pilot exists and the membership hasn't ended. A link to any other pilot gives no access.</summary>
+        public static bool IsActive(Pilot pilot, DateTime now)
+        {
+            return pilot != null && !(pilot.ExitDate.HasValue && pilot.ExitDate.Value < now);
+        }
+
         public static bool CanLink(ApplicationUser user, Pilot pilot, DateTime now)
         {
-            if (pilot == null || (pilot.ExitDate.HasValue && pilot.ExitDate.Value < now))
+            if (!IsActive(pilot, now))
                 return false;
             var email = ConfirmedEmail(user);
             if (email != null && email == EmailValidator.ParseEmail(pilot.Email))

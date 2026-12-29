@@ -2221,6 +2221,76 @@ msgstr "Kontoen logger inn med SMS og kan ikke få en rolle. Gi rollen til perso
 msgid "An account with a role must have a verified address. Set the mark if you know that the address belongs to the person, or remove the roles."
 msgstr "En konto med en rolle må ha en bekreftet adresse. Sett merket hvis du vet at adressen tilhører personen, eller fjern rollene."
 
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "Search by name or club"
+msgstr "Søk på navn eller klubb"
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "Only active members can be chosen."
+msgstr "Bare aktive medlemmer kan velges."
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "No active pilots found."
+msgstr "Ingen aktive piloter funnet."
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "More pilots match. Type more of the name."
+msgstr "Flere piloter passer. Skriv mer av navnet."
+
+#: FlightJournal.Web\Controllers\UserAdminController.cs
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "Choose a pilot from the list, or clear the field."
+msgstr "Velg en pilot fra listen, eller tøm feltet."
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "The address is not the pilot's. Check that you have chosen the right person."
+msgstr "Adressen er ikke pilotens. Sjekk at du har valgt riktig person."
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "This pilot already has an account:"
+msgstr "Piloten har allerede en konto:"
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "signs in by SMS"
+msgstr "logger inn med SMS"
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "Manager and Editor only work when a pilot is chosen."
+msgstr "Manager og Editor virker bare når en pilot er valgt."
+
+#: FlightJournal.Web\Models\PilotChoicePolicy.cs
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "The pilot can't be chosen, because the membership has ended or the pilot was deleted."
+msgstr "Piloten kan ikke velges fordi medlemskapet er avsluttet eller piloten er slettet."
+
+#: FlightJournal.Web\Views\UsersAdmin\Create.cshtml
+msgid "Nothing was saved. Type the password again."
+msgstr "Ingenting ble lagret. Skriv passordet på nytt."
+
+#: FlightJournal.Web\Controllers\UserAdminController.cs
+msgid "An account with this address already exists."
+msgstr "Det finnes allerede en konto med denne adressen."
+
+#: FlightJournal.Web\Views\UsersAdmin\Edit.cshtml
+msgid "{0} in {1}"
+msgstr "{0} i {1}"
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "The role moves from {0} to {1}."
+msgstr "Rollen flyttes fra {0} til {1}."
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "Remove link"
+msgstr "Fjern tilknytning"
+
+#: FlightJournal.Web\Views\UsersAdmin\_PilotChoice.cshtml
+msgid "Without a pilot the roles Manager and Editor don't work. If one pilot matches the account, it is linked again when the person opens Settings. Remove the role to stop access."
+msgstr "Uten en pilot virker ikke rollene Manager og Editor. Hvis én pilot passer til kontoen, knyttes den til igjen når personen åpner Innstillinger. Fjern rollen for å stoppe tilgangen."
+
+#: FlightJournal.Web\Controllers\UserAdminController.cs
+msgid "The link has been changed since you opened the page. Check it and save again."
+msgstr "Tilknytningen er endret siden du åpnet siden. Sjekk den og lagre på nytt."
+
 #, fuzzy
 #~ msgid "Best grading"
 #~ msgstr "Landing"

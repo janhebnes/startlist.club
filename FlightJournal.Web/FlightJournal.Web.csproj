@@ -641,6 +641,8 @@
     <Compile Include="Models\PilotStatusType.cs" />
     <Compile Include="Models\Plane.cs" />
     <Compile Include="Models\RoleGrantPolicy.cs" />
+    <Compile Include="Models\PilotChoicePolicy.cs" />
+    <Compile Include="Models\PilotChoiceViewModels.cs" />
     <Compile Include="Models\SmsAccount.cs" />
     <Compile Include="Models\AttemptLimiter.cs" />
     <Compile Include="Models\StartType.cs" />
@@ -1151,6 +1153,7 @@
     <Content Include="Scripts\jquery-ui-1.11.3.js" />
     <Content Include="Scripts\jquery-ui-1.11.3.min.js" />
     <Content Include="Scripts\jquery.autocomplete-combobox.js" />
+    <Content Include="Scripts\choose-pilot.js" />
     <Content Include="Scripts\jquery.editorhookup.js" />
     <Content Include="Scripts\jquery.signalR-2.4.3.js" />
     <Content Include="Scripts\jquery.signalR-2.4.3.min.js" />
@@ -1274,6 +1277,8 @@
     <Content Include="Views\UsersAdmin\Details.cshtml" />
     <Content Include="Views\UsersAdmin\Edit.cshtml" />
     <Content Include="Views\UsersAdmin\Index.cshtml" />
+    <Content Include="Views\UsersAdmin\_PilotChoice.cshtml" />
+    <Content Include="Views\UsersAdmin\_Roles.cshtml" />
     <Content Include="Views\Shared\Lockout.cshtml" />
     <Content Include="Views\About\Administration.cshtml" />
     <Content Include="Views\About\UHB530.cshtml" />

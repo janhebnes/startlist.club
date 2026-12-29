@@ -1,0 +1,69 @@
+@* The search for a pilot, on Create and Edit. Needs the script ~/bundles/choosepilot *@
+@model FlightJournal.Web.Models.PilotChoiceViewModel
+@{
+    const string hidden = "display: none;";
+    var others = Model.Chosen == null ? null : Model.Chosen.Accounts;
+}
+<div id="pilot-choice"
+     data-find="@Url.Action("FindPilots", "UsersAdmin")"
+     data-details="@Url.Action("PilotForUser", "UsersAdmin")"
+     data-account-page="@Url.Action("Edit", "UsersAdmin", new { id = "_account_" })"
+     data-fills-address="@(Model.FillsAddress ? "true" : "false")"
+     data-linked-id="@(Model.LinkedPilotId ?? "")"
+     data-linked-club="@(Model.Linked != null && Model.Linked.IsActive ? Model.Linked.Club : "")"
+     data-chosen-club="@(Model.Chosen != null ? Model.Chosen.Club ?? "" : "")"
+     data-chosen-email="@(Model.Chosen != null ? Model.Chosen.Email ?? "" : "")">
+    <input type="hidden" id="PilotId" name="PilotId" value="@(Model.PilotId ?? "")" />
+    <input type="hidden" id="LinkedPilotId" name="LinkedPilotId" value="@(Model.LinkedPilotId ?? "")" />
+
+    @if (!string.IsNullOrEmpty(Model.LinkedPilotId))
+    {
+        <p>
+            @if (Model.Linked == null)
+            {
+                <strong>@_("No pilot linked")</strong>
+            }
+            else
+            {
+                @Model.Linked.Label
+                if (!Model.Linked.IsActive)
+                {
+                    <strong>@_("Membership ended {0} ({1})", Model.Linked.ExitDate.Value.ToShortDateString(), Model.Linked.Club)</strong>
+                }
+            }
+            <button type="button" id="pilot-remove" class="btn btn-default btn-xs">@_("Remove link")</button>
+        </p>
+    }
+
+    <input type="text" id="PilotSearch" name="PilotSearch" class="form-control" value="@(Model.SearchText ?? "")" placeholder="@_("Search by name or club")" aria-label="@_("Search by name or club")" autocomplete="off" maxlength="100" />
+    <p class="help-block">@_("Only active members can be chosen.")</p>
+
+    <div role="status">
+        <p id="pilot-none" style="@hidden">@_("No active pilots found.")</p>
+        <p id="pilot-more" style="@hidden">@_("More pilots match. Type more of the name.")</p>
+        <p id="pilot-unclear" style="@hidden"><strong>@_("Choose a pilot from the list, or clear the field.")</strong></p>
+        <p id="pilot-gone" style="@hidden"><strong>@_("The pilot can't be chosen, because the membership has ended or the pilot was deleted.")</strong></p>
+        <p id="pilot-moves" style="@hidden" data-text="@_("The role moves from {0} to {1}.")"></p>
+        <p id="pilot-removed" style="@hidden">@_("Without a pilot the roles Manager and Editor don't work. If one pilot matches the account, it is linked again when the person opens Settings. Remove the role to stop access.")</p>
+        <p id="pilot-needed" style="@hidden"><strong>@_("Manager and Editor only work when a pilot is chosen.")</strong></p>
+        <p id="pilot-other-address" style="@(Model.AddressDiffers ? null : hidden)"><strong>@_("The address is not the pilot's. Check that you have chosen the right person.")</strong></p>
+        <div id="pilot-accounts" style="@(others != null && others.Any() ? null : hidden)" data-sms="@_("signs in by SMS")">
+            @_("This pilot already has an account:")
+            <ul>
+                @if (others != null)
+                {
+                    foreach (var account in others)
+                    {
+                        <li>
+                            <a href="@Url.Action("Edit", "UsersAdmin", new { id = account.Id })" target="_blank" rel="noopener">@account.UserName</a>
+                            @if (account.SignsInBySms)
+                            {
+                                <span>(@_("signs in by SMS"))</span>
+                            }
+                        </li>
+                    }
+                }
+            </ul>
+        </div>
+    </div>
+</div>
