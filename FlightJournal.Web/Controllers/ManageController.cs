@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Data.Entity;
 using System.Data.Entity.ModelConfiguration.Configuration;
 using System.Globalization;
@@ -11,7 +12,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Web;
 using System.Web.Mvc;
+using FlightJournal.Web.Configuration;
 using FlightJournal.Web.Extensions;
+using FlightJournal.Web.Translations;
 
 namespace FlightJournal.Web.Controllers
 {
@@ -27,6 +30,14 @@ namespace FlightJournal.Web.Controllers
         {
             UserManager = userManager;
         }
+
+        public ManageController(ApplicationUserManager userManager, AttemptLimiter attempts)
+            : this(userManager)
+        {
+            _attempts = attempts;
+        }
+
+        private readonly AttemptLimiter _attempts = AttemptLimiter.Shared;
 
         private ApplicationUserManager _userManager;
         public ApplicationUserManager UserManager
@@ -190,6 +201,10 @@ namespace FlightJournal.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> AddPhoneNumber(AddPhoneNumberViewModel model)
         {
+            if (await HasFixedNumber())
+            {
+                return RedirectToAction("Index", new { Message = ManageMessageId.Error });
+            }
             if (!string.IsNullOrWhiteSpace(model.Number))
             {
                 model.Number = model.Number.Replace(" ", "");
@@ -206,25 +221,68 @@ namespace FlightJournal.Web.Controllers
             {
                 return View(model);
             }
+            // The code, the counts and the account all use the number in this form
+            var number = PilotLinkPolicy.ComparablePhone(model.Number);
+            if (number == null)
+            {
+                ModelState.AddModelError("Number", new PhoneAttribute().FormatErrorMessage("Phone Number"));
+                return View(model);
+            }
+            var userId = User.Identity.GetUserId();
+            var reached = _attempts.Blocking(PhoneCodeLimits.WrongCode(userId, number));
+            if (reached != null || _attempts.TryBegin(out reached, PhoneCodeLimits.Send(userId, number)) == null)
+            {
+                ModelState.AddModelError("", Explain(reached));
+                return View(model);
+            }
             // Send result of: UserManager.GetPhoneNumberCodeAsync(User.Identity.GetUserId(), phoneNumber);
             // Generate the token and send it
-            var code = await UserManager.GenerateChangePhoneNumberTokenAsync(User.Identity.GetUserId(), model.Number);
+            var code = await UserManager.GenerateChangePhoneNumberTokenAsync(userId, number);
             if (UserManager.SmsService != null)
             {
                 var message = new IdentityMessage
                 {
-                    Destination = model.Number,
+                    Destination = number,
                     Body = "Your security code is: " + code
                 };
-                await UserManager.SmsService.SendAsync(message);
+                try
+                {
+                    await UserManager.SmsService.SendAsync(message);
+                }
+                catch (SmsDeliveryException)
+                {
+                    // Already reported in SmsService. Still counted: the message may have been sent
+                    ModelState.AddModelError("", _("The code could not be sent right now. Try again later."));
+                    return View(model);
+                }
             }
-            return RedirectToAction("VerifyPhoneNumber", new { PhoneNumber = model.Number });
+            return RedirectToAction("VerifyPhoneNumber", new { PhoneNumber = number });
+        }
+
+        /// <summary>An account that signs in by SMS can't have another number, so no code is sent or checked.</summary>
+        private async Task<bool> HasFixedNumber()
+        {
+            return SmsAccount.Is(await UserManager.FindByIdAsync(User.Identity.GetUserId()));
+        }
+
+        private static string Explain(AttemptLimit reached)
+        {
+            if (reached == PhoneCodeLimits.WrongPerAccount)
+                return _("Too many wrong codes. Wait 15 minutes, and then request a new code.");
+            if (reached == PhoneCodeLimits.SentRecently)
+                return _("A code has just been sent. Wait a minute before you request a new one.");
+            return _("The phone number cannot be confirmed right now. Try again tomorrow.");
         }
 
         //
         // GET: /Account/VerifyPhoneNumber
         public async Task<ActionResult> VerifyPhoneNumber(string phoneNumber)
         {
+            phoneNumber = PilotLinkPolicy.ComparablePhone(phoneNumber);
+            if (phoneNumber == null)
+            {
+                return View("Error");
+            }
             // This code allows you exercise the flow without actually sending codes
             // For production use please register a SMS provider in IdentityConfig and generate a code here.
             var code = await UserManager.GenerateChangePhoneNumberTokenAsync(User.Identity.GetUserId(), phoneNumber);
@@ -232,7 +290,7 @@ namespace FlightJournal.Web.Controllers
             {
                 ViewBag.Status = "For DEMO purposes only, the current code is " + code ;
             }
-            return phoneNumber == null ? View("Error") : View(new VerifyPhoneNumberViewModel { PhoneNumber = phoneNumber });
+            return View(new VerifyPhoneNumberViewModel { PhoneNumber = phoneNumber });
         }
 
         //
@@ -245,9 +303,27 @@ namespace FlightJournal.Web.Controllers
             {
                 return View(model);
             }
-            var result = await UserManager.ChangePhoneNumberAsync(User.Identity.GetUserId(), model.PhoneNumber, model.Code);
+            if (await HasFixedNumber())
+            {
+                return RedirectToAction("Index", new { Message = ManageMessageId.Error });
+            }
+            var number = PilotLinkPolicy.ComparablePhone(model.PhoneNumber);
+            if (number == null)
+            {
+                return View("Error");
+            }
+            // Counted before the code is checked, and given back if it is right
+            var wrongCodes = PhoneCodeLimits.WrongCode(User.Identity.GetUserId(), number);
+            var attempt = _attempts.TryBegin(out var reached, wrongCodes);
+            if (attempt == null)
+            {
+                ModelState.AddModelError("", Explain(reached));
+                return View(model);
+            }
+            var result = await UserManager.ChangePhoneNumberAsync(User.Identity.GetUserId(), number, model.Code);
             if (result.Succeeded)
             {
+                _attempts.GiveBack(attempt);
                 var user = await UserManager.FindByIdAsync(User.Identity.GetUserId());
                 if (user != null)
                 {
@@ -256,7 +332,8 @@ namespace FlightJournal.Web.Controllers
                 return RedirectToAction("Index", new { Message = ManageMessageId.AddPhoneSuccess });
             }
             // If we got this far, something failed, redisplay form
-            ModelState.AddModelError("", "Failed to verify phone");
+            reached = _attempts.Blocking(wrongCodes);
+            ModelState.AddModelError("", reached == null ? _("The code is not correct. Check it and try again.") : Explain(reached));
             return View(model);
         }
 
@@ -548,6 +625,11 @@ namespace FlightJournal.Web.Controllers
         {
             AuthenticationManager.SignOut(DefaultAuthenticationTypes.ExternalCookie, DefaultAuthenticationTypes.TwoFactorCookie);
             AuthenticationManager.SignIn(new AuthenticationProperties { IsPersistent = isPersistent }, await user.GenerateUserIdentityAsync(UserManager));
+        }
+
+        private static string _(string text)
+        {
+            return Internationalization.GetText(text, Internationalization.LanguageCode);
         }
 
         private void AddErrors(IdentityResult result)

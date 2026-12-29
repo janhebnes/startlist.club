@@ -17,6 +17,39 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: Poedit 2.4.3\n"
 
+#: FlightJournal.Web\Controllers\AccountController.cs
+#: FlightJournal.Web\Controllers\ManageController.cs
+msgid "The code is not correct. Check it and try again."
+msgstr "Koden er ikke rigtig. Tjek den, og prøv igen."
+
+#: FlightJournal.Web\Controllers\AccountController.cs
+msgid "Too many wrong codes. Request a new code."
+msgstr "For mange forkerte koder. Bed om en ny kode."
+
+#: FlightJournal.Web\Controllers\AccountController.cs
+msgid "The sign-in has expired. Request a new code."
+msgstr "Login er udløbet. Bed om en ny kode."
+
+#: FlightJournal.Web\Controllers\AccountController.cs
+msgid "The sign-in has expired. Sign in again."
+msgstr "Login er udløbet. Log ind igen."
+
+#: FlightJournal.Web\Controllers\ManageController.cs
+msgid "Too many wrong codes. Wait 15 minutes, and then request a new code."
+msgstr "For mange forkerte koder. Vent 15 minutter, og bed så om en ny kode."
+
+#: FlightJournal.Web\Controllers\ManageController.cs
+msgid "The phone number cannot be confirmed right now. Try again tomorrow."
+msgstr "Telefonnummeret kan ikke bekræftes lige nu. Prøv igen i morgen."
+
+#: FlightJournal.Web\Controllers\ManageController.cs
+msgid "A code has just been sent. Wait a minute before you request a new one."
+msgstr "Der er lige sendt en kode. Vent et minut, før du beder om en ny."
+
+#: FlightJournal.Web\Controllers\ManageController.cs
+msgid "The code could not be sent right now. Try again later."
+msgstr "Koden kunne ikke sendes lige nu. Prøv igen senere."
+
 #: FlightJournal.Web\Controllers\TrainingLogHistoryController.cs:48
 msgid "All training flights"
 msgstr "Alle uddannelsesflyvninger"

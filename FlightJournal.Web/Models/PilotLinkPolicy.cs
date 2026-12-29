@@ -37,8 +37,11 @@ namespace FlightJournal.Web.Models
             return phone != null && phone == ComparablePhone(pilot.MobilNumber);
         }
 
-        // Requires a country code; a number without one is never guessed
-        private static string ComparablePhone(string number)
+        /// <summary>
+        /// The number in one form, however it is written, or null when it can't be read. Requires a country code; a number without
+        /// one is never guessed.
+        /// </summary>
+        public static string ComparablePhone(string number)
         {
             var n = (number ?? "").Replace(" ", "");
             if (n.StartsWith("00", StringComparison.Ordinal))
