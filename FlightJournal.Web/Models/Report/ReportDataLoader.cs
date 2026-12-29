@@ -87,12 +87,55 @@ namespace FlightJournal.Web.Models.Report
 
             flights = WhereClub(flights, club);
 
-            return flights
-                .Include("Plane").Include("StartedFrom").Include("LandedOn").Include("Pilot").Include("Pilot.Club")
-                .Include("PilotBackseat").Include("PilotBackseat.Club").Include("Betaler").Include("Betaler.Club").Include("StartType")
+            return WithDetails(flights)
                 .OrderBy(o => o.Departure)
                 .AsNoTracking()
                 .ToList();
+        }
+
+        /// <summary>
+        /// One page of the flight list, deleted flights included: newest date first, and within a date first the flights
+        /// without a departure, then the latest departure.
+        /// </summary>
+        public static List<Flight> LoadFlightList(FlightContext db, FlightListWindow window, ReportClubFilter club)
+        {
+            var flights = db.Flights.AsQueryable();
+            if (window.From.HasValue)
+            {
+                var from = window.From.Value;
+                flights = flights.Where(f => f.Date >= from);
+            }
+            if (window.Before.HasValue)
+            {
+                var before = window.Before.Value;
+                flights = flights.Where(f => f.Date < before);
+            }
+
+            if (!club.IsUnfiltered)
+            {
+                // Two steps: the club filter joins several tables, which is costly together with all the columns of the page
+                var ids = WhereClub(flights, club).Select(f => f.FlightId).ToList();
+                if (ids.Count == 0)
+                    return new List<Flight>();
+                flights = db.Flights.Where(f => ids.Contains(f.FlightId));
+            }
+
+            return WithDetails(flights)
+                .AsNoTracking()
+                .ToList()
+                .OrderByDescending(f => f.Date)
+                .ThenBy(f => f.Departure.HasValue)
+                .ThenByDescending(f => f.Departure)
+                .ThenBy(f => f.FlightId)
+                .ToList();
+        }
+
+        /// <summary>Every navigation the report views and the flight list read.</summary>
+        private static IQueryable<Flight> WithDetails(IQueryable<Flight> flights)
+        {
+            return flights
+                .Include("Plane").Include("StartedFrom").Include("LandedOn").Include("Pilot").Include("Pilot.Club")
+                .Include("PilotBackseat").Include("PilotBackseat.Club").Include("Betaler").Include("Betaler.Club").Include("StartType");
         }
 
         /// <summary>The report's club filter in SQL (location rule included), from captured values; unfiltered when no club is set.</summary>
