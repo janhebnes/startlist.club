@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
+using System.Web;
 using FlightJournal.Web.Models.Export;
 
 namespace FlightJournal.Web.Models.Training
@@ -124,7 +125,7 @@ namespace FlightJournal.Web.Models.Training
         public string ExercisesFull { get; set; }
         public string ExercisesShort { get; set; }
         public string Manouvres { get; set; }
-        public string Note { get; set; }
+        public IHtmlString Note { get; set; }
         public bool PassesValidation { get; set; }
         public IReadOnlyList<string> Violations { get; set; }
         public bool IsCurrentClubPilots { get; set; }
@@ -327,8 +328,6 @@ namespace FlightJournal.Web.Models.Training
                 var validator = TrainingFlightExportValidator.Validate(ValidationInput(f, duration, flightExercises));
 
                 var instructor = flightExercises.FirstOrDefault(x => x.HasInstructor);
-                var allComments = new List<string> { annotation?.Note };
-                allComments.AddRange(PhaseComments(flightComments));
 
                 rows.Add(new TrainingFlightRow
                 {
@@ -354,7 +353,7 @@ namespace FlightJournal.Web.Models.Training
                     Manouvres = string.Join(", ", flightManoeuvres
                         .OrderBy(x => x.ManouvreId)
                         .Select(x => $"<i class='{x.IconCssClass}'></i>{x.ManouvreItem}")),
-                    Note = string.Join(" - ", allComments.Where(x => !string.IsNullOrEmpty(x))),
+                    Note = TrainingNoteHtml.Format(annotation?.Note, PhaseComments(flightComments), ","),
                     PassesValidation = validator.IsValid,
                     Violations = validator.Violations,
                     IsCurrentClubPilots = IsCurrentClubPilots(f, currentClub)
@@ -388,14 +387,14 @@ namespace FlightJournal.Web.Models.Training
                 .First.LessonName;
         }
 
-        /// <summary>"Phase: comment,comment" per phase that has comments, in phase display order.</summary>
-        private static IEnumerable<string> PhaseComments(IEnumerable<PhaseCommentRow> comments)
+        /// <summary>The comments of each phase that has any, in phase display order.</summary>
+        private static IEnumerable<KeyValuePair<string, IEnumerable<string>>> PhaseComments(IEnumerable<PhaseCommentRow> comments)
         {
             return comments
                 .GroupBy(x => x.PhaseId)
                 .OrderBy(g => g.First().PhaseDisplayOrder)
                 .ThenBy(g => g.Key)
-                .Select(g => $"{g.First().PhaseCType}: {string.Join(",", g.OrderBy(x => x.CommentaryId).Select(x => x.Comment))}");
+                .Select(g => new KeyValuePair<string, IEnumerable<string>>(g.First().PhaseCType, g.OrderBy(x => x.CommentaryId).Select(x => x.Comment)));
         }
 
         private static TrainingFlightValidationInput ValidationInput(FlightRowData f, TimeSpan duration, IReadOnlyList<ExerciseRow> exercises)

@@ -73,7 +73,7 @@
                     <td>@f.TrainingProgramName</td>
                     <td><span class="hidden-lg hidden-md">@f.ExercisesShort</span><span class="hidden-xs hidden-sm ">@f.ExercisesFull</span></td>
                     <td  class="hidden-xs hidden-sm ">@Html.Raw(f.Manouvres)</td>
-                    <td>@Html.Raw(f.Note)</td>
+                    <td>@f.Note</td>
                     <td>@validationMarker</td>
                     <td>
                         @if (Request.IsPilot() && f.IsCurrentClubPilots)

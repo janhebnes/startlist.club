@@ -27,7 +27,7 @@
                 <td>@(f.LandingCount > 1 ? $"{f.LandingCount}": "")</td>
                 <td><span class="hidden-lg  hidden-md">@f.ExercisesShort</span><span class="hidden-xs hidden-sm">@f.ExercisesFull</span></td>
                 <td  class="hidden-xs hidden-sm hidden-md">@Html.Raw(f.Manouvres)</td>
-                <td>@Html.Raw(f.Note)</td>
+                <td>@f.Note</td>
             </tr>
         }
         </tbody>

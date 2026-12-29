@@ -23,7 +23,7 @@
     {
         if (Model.HasSeparatePayer())
         {
-            @Html.Raw(string.Format(" " + _("(paid by {0})"), payerName))
+            @(string.Format(" " + _("(paid by {0})"), payerName))
         }
         if ((Model.Betaler == null) && (Model.Pilot != null))
         {
@@ -33,6 +33,6 @@
 }
     if (!Request.IsClub() || !Model.IsCurrentClubPilots())
     {
-@Html.Raw(string.Format(" [{0}]", @Model.Pilot.Club.ShortName))
+@(string.Format(" [{0}]", Model.Pilot.Club.ShortName))
     }
 }

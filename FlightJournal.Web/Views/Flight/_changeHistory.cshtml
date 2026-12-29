@@ -86,7 +86,7 @@
                         }
                         if (item.HasSeparatePayer())
                         {
-                            @Html.Raw(string.Format(" " + _("(paid by {0})"), item.Betaler.Name))
+                            @(string.Format(" " + _("(paid by {0})"), item.Betaler.Name))
                         }
                         if ((item.Betaler == null) && (item.Pilot != null))
                         {

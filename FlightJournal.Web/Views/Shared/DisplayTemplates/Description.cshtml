@@ -1,0 +1,9 @@
+@model string
+@if (!string.IsNullOrWhiteSpace(Model) && Model.Length > 40)
+{
+    <text>@Model.Substring(0, 37) <span title="[...]@(Model.Substring(37))">[...]</span></text>
+}
+else
+{
+    @Model
+}

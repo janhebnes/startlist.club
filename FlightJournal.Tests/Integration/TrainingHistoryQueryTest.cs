@@ -148,7 +148,7 @@ namespace FlightJournal.Tests.Integration
             Assert.AreEqual(data.LessonB.Name, row.PrimaryLessonName, "Equal counts: the highest display order wins");
             Assert.AreEqual($"{data.LessonA.Name}-{data.Exercise1.Name} (3), {data.LessonB.Name}-{data.Exercise2.Name} (3)", row.ExercisesFull);
             Assert.AreEqual($"{data.LessonA.Name}, {data.LessonB.Name}", row.ExercisesShort);
-            Assert.AreEqual($"Test note - {data.Phase.CType}: {data.Comment.Comment}", row.Note);
+            Assert.AreEqual($"Test note - {data.Phase.CType}: {data.Comment.Comment}", row.Note.ToString());
             Assert.AreEqual($"<i class='fa-test'></i>{data.Manoeuvre.ManouvreItem}", row.Manouvres);
             Assert.IsTrue(row.PassesValidation, string.Join("; ", row.Violations));
         }

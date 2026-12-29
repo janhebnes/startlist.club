@@ -538,6 +538,7 @@
     <Compile Include="Models\Training\Predefined\WindSpeed.cs" />
     <Compile Include="Models\Training\TrainingDataPolicy.cs" />
     <Compile Include="Models\Training\TrainingHistoryQuery.cs" />
+    <Compile Include="Models\Training\TrainingNoteHtml.cs" />
     <Compile Include="Models\Training\TrainingTimelineViewModel.cs" />
     <Compile Include="Translations\LocalizedWebViewPage.cs" />
     <Compile Include="Migrations\ApplicationDbContext\201408171336169_InitialDatabaseCreation.cs" />
@@ -1164,8 +1165,8 @@
     <Content Include="Scripts\vue.js" />
     <Content Include="Scripts\vue.min.js" />
     <Content Include="Views\Logbook\BaroStatus.cshtml" />
-    <Content Include="Views\Shared\DisplayTemplates\Description.ascx" />
-    <Content Include="Views\Shared\DisplayTemplates\Location.ascx" />
+    <Content Include="Views\Shared\DisplayTemplates\Description.cshtml" />
+    <Content Include="Views\Shared\DisplayTemplates\Location.cshtml" />
     <Content Include="Views\Shared\DisplayTemplates\_DateTime.ascx" />
     <Content Include="Web.config">
       <SubType>Designer</SubType>
@@ -1303,7 +1304,6 @@
     <Content Include="Views\Shared\DisplayTemplates\StartType.cshtml" />
     <Content Include="Views\CodePlayground\Index.cshtml" />
     <Content Include="Views\CodePlayground\TableExpandPartial.cshtml" />
-    <Content Include="Views\Flight\_changeHistoryLog.cshtml" />
     <Content Include="Translations\no\LC_MESSAGES\messages.po" />
     <Content Include="Views\StartType\DeleteLocked.cshtml" />
     <Content Include="Views\TrainingLog\Edit.cshtml" />
