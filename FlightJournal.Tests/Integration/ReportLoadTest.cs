@@ -253,6 +253,37 @@ namespace FlightJournal.Tests.Integration
 
         [TestMethod]
         [TestCategory("Integration")]
+        public void Tables_with_a_row_per_pilot_cause_no_database_calls()
+        {
+            var data = SyntheticReportData.Create(_db);
+            data.HomeClub.MaskPilotIdentityIfUserIsNotLoggedIn = true;
+            data.AddFlight(_db, new DateTime(Year, 5, 1), data.Home, data.HomePilot, data.AwayPilot, data.HomePilot);
+            data.AddFlight(_db, new DateTime(Year, 5, 2), data.Home, data.AwayPilot, data.HomePilot2, data.HomePilot2);
+            _db.SaveChanges();
+            var before = ReportNames.HiddenFrom.AddDays(-1);
+
+            foreach (var names in new[]
+            {
+                new ReportNames(hidden: false, isActivePilot: false, seesAll: false, former: null),
+                new ReportNames(hidden: true, isActivePilot: false, seesAll: false, former: null),
+                new ReportNames(hidden: true, isActivePilot: false, seesAll: false, former: new Pilot { PilotId = data.HomePilot.PilotId, ClubId = data.HomeClub.ClubId, ExitDate = before })
+            })
+            {
+                var rpt = LoadAndRender(ReportPeriod.ForMonth(Year, 5), data.HomeFilter);
+                rpt.Period = ReportPeriod.ForMonth(Year, 5);
+                foreach (var seat in new[] { ReportSeat.Front, ReportSeat.Back })
+                {
+                    Assert.AreEqual(2, rpt.PilotTable(names, seat).Count);
+                    Assert.AreEqual(2, rpt.LogbookTable(names, seat, planeFirst: true).Count);
+                    Assert.AreEqual(2, rpt.LogbookTable(names, seat, planeFirst: false).Count);
+                }
+                Assert.AreEqual(2, rpt.Flights.Select(f => names.Name(f.Betaler, f) + names.Note(f)).Count());
+                Assert.AreEqual(1, _counter.Count, string.Join("\n---\n", _counter.Commands));
+            }
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
         public void YearAndMonth_UseDateRange_NotDatepart()
         {
             var data = SyntheticReportData.Create(_db);

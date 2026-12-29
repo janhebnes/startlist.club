@@ -3,6 +3,7 @@
 @model FlightJournal.Web.Models.ReportViewModel
 @{
     var root = "/";
+    var names = ReportNames.For(Context);
     if (Request.IsClub())
     {
         ViewBag.Title = _("Day report {0} {1}", Model.FormattedDate, Request.Club().Name);
@@ -195,6 +196,7 @@
                 @{ int startNr = 1; }
                 @foreach (var item in Model.Flights.Where(d => d.StartedFromId == location.LocationId))
                 {
+                    var note = names.Note(item);
                     var style = new HtmlString(string.Empty);
                     if (item.Deleted.HasValue)
                     {
@@ -250,7 +252,7 @@
                         @if (enableNoteColumn)
                         {
                             <td @style class="hidden-xs">
-                                @Html.DisplayFor(modelItem => item.Description, "Description")
+                                @Html.DisplayFor(modelItem => note, "Description")
                             </td>
                         }
                         @if (enableTrainingFlightColumn)

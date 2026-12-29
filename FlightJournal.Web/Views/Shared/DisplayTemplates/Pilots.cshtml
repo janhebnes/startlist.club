@@ -2,12 +2,13 @@
 @using FlightJournal.Web.Extensions
 @using FlightJournal.Web.Models
 @{
-    var pilotName = Model.Pilot.MaskedName(Request.IsPilot());
-    var pilotBackseatName = Model.PilotBackseat.MaskedName(Request.IsPilot());
+    var names = ReportNames.For(Context);
+    var pilotName = names.Name(Model.Pilot, Model);
+    var pilotBackseatName = names.Name(Model.PilotBackseat, Model);
     var payerName = pilotName;
     if (Model.HasSeparatePayer())
     {
-        payerName = Model.Betaler.MaskedName(Request.IsPilot());
+        payerName = names.Name(Model.Betaler, Model);
     }
 }
 

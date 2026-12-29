@@ -218,6 +218,7 @@
     <Compile Include="Aprs\FlightAnalysisWorkerTest.cs" />
     <Compile Include="Configuration\DisplayTemplateTest.cs" />
     <Compile Include="Configuration\NoOgnFlightLogTest.cs" />
+    <Compile Include="Configuration\ReportViewConventionTest.cs" />
     <Compile Include="Configuration\ViewOutputConventionTest.cs" />
     <Compile Include="Configuration\PhoneCodeTranslationsTest.cs" />
     <Compile Include="Integration\PhoneCodeAttemptsTest.cs" />
@@ -225,6 +226,7 @@
     <Compile Include="Controllers\AboutControllerTest.cs" />
     <Compile Include="Controllers\TrainingLogControllerSecurityTest.cs" />
     <Compile Include="Filters\FlightListAccessAttributeTest.cs" />
+    <Compile Include="Filters\NoCacheWhenSignedInAttributeTest.cs" />
     <Compile Include="Models\MemberAccessTest.cs" />
     <Compile Include="Filters\ValidateJsonAntiForgeryTokenAttributeTest.cs" />
     <Compile Include="Models\TrainingDataPolicyTest.cs" />
@@ -238,6 +240,7 @@
     <Compile Include="Controllers\LanguageControllerTest.cs" />
     <Compile Include="Integration\AvailableDatesCacheTest.cs" />
     <Compile Include="Integration\ChangeLogLoadTest.cs" />
+    <Compile Include="Integration\ClubEditTest.cs" />
     <Compile Include="Integration\DemoTrainingSeederTest.cs" />
     <Compile Include="Integration\FlightChangeWindowTest.cs" />
     <Compile Include="Integration\FlightActionTest.cs" />
@@ -259,6 +262,7 @@
     <Compile Include="Models\FlightListWindowTest.cs" />
     <Compile Include="Models\PayerDisplayTest.cs" />
     <Compile Include="Models\ReportDataStampTest.cs" />
+    <Compile Include="Models\ReportNamesTest.cs" />
     <Compile Include="Models\ReportPeriodTest.cs" />
     <Compile Include="Models\RoleGrantPolicyTest.cs" />
     <Compile Include="Models\SmsAccountTest.cs" />

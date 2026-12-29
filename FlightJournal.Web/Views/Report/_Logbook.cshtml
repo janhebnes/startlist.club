@@ -6,6 +6,7 @@
 @model FlightJournal.Web.Models.ReportViewModel
 @if (Request.IsClub())
 {
+    var names = ReportNames.For(Context);
     //Deleted flights are included when operating on the daily report (removed when evaluating month or year level) so it must be evaluated for at each relavant location
     bool enableLogStartTypeColumn = Model.ClubFlights.Select(s => s.StartType.StartTypeId).Distinct().Count() > 1;
     bool enableLogTachoColumn = Model.ClubFlights.ToList().Sum(s => s.Tacho) > 0;
@@ -41,17 +42,14 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var item in from c in Model.ClubFlights.OrderBy(f=>f.Plane.RenderName).ThenBy(f=>f.Pilot.Name)
-                                     where c.Deleted == null
-                                     group c by new { c.Plane.PlaneId, c.Pilot.PilotId, c.StartType.StartTypeId } into g
-                                     select new { Plane = g.First().Plane, Pilot = g.First().Pilot, StartType = g.First().StartType, ItemFlights = g })
+                @foreach (var item in Model.LogbookTable(names, ReportSeat.Front, planeFirst: true))
                 {
                     <tr>
                         <td>
                             @Html.DisplayFor(modelItem => item.Plane)
                         </td>
                         <td>
-                            @item.Pilot.MaskedName(Request.IsPilot())
+                            @item.Name
                         </td>
                         @if (enableLogStartTypeColumn)
                         {
@@ -62,14 +60,14 @@
                         @if (enableLogTachoColumn)
                         {
                             <td class="">
-                                @if (item.ItemFlights.Count() == 1)
+                                @if (item.Flights.Count() == 1)
                                 {
-                                    var tachoFlight = item.ItemFlights.First();
+                                    var tachoFlight = item.Flights.First();
                                     @Html.DisplayFor(modelItem => tachoFlight, "Tacho")
                                 }
                                 else
                                 {
-                                    var tachoUnits = item.ItemFlights.Sum(s => s.Tacho);
+                                    var tachoUnits = item.Flights.Sum(s => s.Tacho);
                                     if (tachoUnits > 0)
                                     {
                                         @tachoUnits
@@ -78,10 +76,10 @@
                             </td>
                         }
                         <td >
-                            @item.ItemFlights.Sum(f => f.LandingCount)
+                            @item.Flights.Sum(f => f.LandingCount)
                         </td>
                         <td >
-                            @item.ItemFlights.Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal()
+                            @item.Flights.Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal()
                         </td>
                     </tr>
                 }
@@ -113,17 +111,14 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var item in from c in Model.ClubFlights.OrderBy(d=>d.Plane.RenderName).ThenBy(d=>d.PilotBackseat?.Name)
-                                         where c.PilotBackseat != null && c.Deleted == null
-                                         group c by new { c.Plane.PlaneId, c.PilotBackseat.PilotId, c.StartType.StartTypeId } into g
-                                         select new { Plane = g.First().Plane, PilotBackseat = g.First().PilotBackseat, StartType = g.First().StartType, ItemFlights = g })
+                    @foreach (var item in Model.LogbookTable(names, ReportSeat.Back, planeFirst: true))
                     {
                         <tr>
                             <td>
                                 @Html.DisplayFor(modelItem => item.Plane)
                             </td>
                             <td>
-                                @item.PilotBackseat.MaskedName(Request.IsPilot())
+                                @item.Name
                             </td>
                             @if (enableLogStartTypeColumn)
                             {
@@ -132,10 +127,10 @@
                                 </td>
                             }
                             <td class="">
-                                @item.ItemFlights.Sum(f => f.LandingCount)
+                                @item.Flights.Sum(f => f.LandingCount)
                             </td>
                             <td class="">
-                                @item.ItemFlights.Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal()
+                                @item.Flights.Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal()
                             </td>
                         </tr>
                     }
@@ -231,14 +226,11 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var item in from c in Model.ClubFlights.OrderBy(d=>d.Pilot.Name).ThenBy(d=>d.Plane.RenderName)
-                                     where c.Deleted == null
-                                     group c by new { c.Pilot.PilotId, c.Plane.PlaneId, c.StartType.StartTypeId } into g
-                                     select new { Pilot = g.First().Pilot, Plane = g.First().Plane, StartType = g.First().StartType, ItemFlights = g })
+                @foreach (var item in Model.LogbookTable(names, ReportSeat.Front, planeFirst: false))
                 {
                     <tr>
                         <td>
-                            @item.Pilot.MaskedName(Request.IsPilot())
+                            @item.Name
                         </td>
                         <td>
                             @Html.DisplayFor(modelItem => item.Plane)
@@ -250,10 +242,10 @@
                             </td>
                         }
                         <td >
-                            @item.ItemFlights.Sum(f => f.LandingCount)
+                            @item.Flights.Sum(f => f.LandingCount)
                         </td>
                         <td >
-                            @item.ItemFlights.Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal()
+                            @item.Flights.Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal()
                         </td>
                     </tr>
                 }
@@ -283,14 +275,11 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var item in from c in Model.ClubFlights.OrderBy(p=>p.PilotBackseat?.Name).ThenBy(d => d.Plane.RenderName)
-                                     where c.PilotBackseat != null && c.Deleted == null
-                                     group c by new { c.PilotBackseat.PilotId, c.Plane.PlaneId, c.StartType.StartTypeId } into g
-                                     select new { PilotBackseat = g.First().PilotBackseat, Plane = g.First().Plane, StartType = g.First().StartType, ItemFlights = g })
+                @foreach (var item in Model.LogbookTable(names, ReportSeat.Back, planeFirst: false))
                 {
                     <tr>
                         <td>
-                            @item.PilotBackseat.MaskedName(Request.IsPilot())
+                            @item.Name
                         </td>
                         <td>
                             @Html.DisplayFor(modelItem => item.Plane)
@@ -302,10 +291,10 @@
                             </td>
                         }
                         <td >
-                            @item.ItemFlights.Sum(f => f.LandingCount)
+                            @item.Flights.Sum(f => f.LandingCount)
                         </td>
                         <td >
-                            @item.ItemFlights.Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal()
+                            @item.Flights.Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal()
                         </td>
                     </tr>
                 }

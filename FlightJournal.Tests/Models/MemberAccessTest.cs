@@ -7,6 +7,7 @@ using System.Linq;
 using System.Security.Claims;
 using System.Web;
 using FakeItEasy;
+using FlightJournal.Web;
 using FlightJournal.Web.Extensions;
 using FlightJournal.Web.Models;
 using Microsoft.AspNet.Identity.EntityFramework;
@@ -190,7 +191,7 @@ namespace FlightJournal.Tests.Models
         }
 
         /// <summary>A signed-in request whose pilot is read from the database, as in the running app.</summary>
-        private HttpContextBase RequestFor(DateTime? exitDate, string role = null)
+        private HttpContextBase RequestFor(DateTime? exitDate, string role = null, bool linked = true, Action<ApplicationUser> change = null)
         {
             using (var db = new FlightContext())
             {
@@ -210,11 +211,13 @@ namespace FlightJournal.Tests.Models
             }
 
             var email = $"member.{_tag}@example.invalid";
-            var user = _userDb.Users.Add(new ApplicationUser
+            var user = new ApplicationUser
             {
                 UserName = email, Email = email, EmailConfirmed = true,
-                BoundToPilotId = _pilotId.ToString(CultureInfo.InvariantCulture), SecurityStamp = Guid.NewGuid().ToString()
-            });
+                BoundToPilotId = linked ? _pilotId.ToString(CultureInfo.InvariantCulture) : null, SecurityStamp = Guid.NewGuid().ToString()
+            };
+            change?.Invoke(user);
+            _userDb.Users.Add(user);
             _userDb.SaveChanges();
             _userId = user.Id;
 
@@ -293,6 +296,133 @@ namespace FlightJournal.Tests.Models
             Assert.IsFalse(MemberAccess.IsActivePilot(request));
             Assert.IsTrue(MemberAccess.CanSeeFlightLists(request));
             Assert.IsTrue(MemberAccess.CanChangeFlights(request));
+        }
+
+        private static readonly DateTime AfterTheDate = ReportNames.HiddenFrom.AddDays(1);
+
+        /// <summary>A flight of the pilot's club, long before any exit date in these tests.</summary>
+        private Flight ClubFlight(int? pilotId = null)
+        {
+            var pilot = new Pilot { PilotId = pilotId ?? -1, ClubId = _clubId, Name = "Test colleague" };
+            return new Flight { Date = new DateTime(2015, 6, 1), Pilot = pilot, PilotId = pilot.PilotId, Betaler = pilot, BetalerId = pilot.PilotId, Description = "note" };
+        }
+
+        private static ReportNames Names(HttpContextBase request) => ReportNames.Create(request, AppConfig.CFG_RELEASE, AfterTheDate);
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Former_member_with_a_confirmed_address_sees_names_from_before_the_exit_date()
+        {
+            foreach (var role in new[] { null, "Manager", "Editor" })
+            {
+                var request = RequestFor(DateTime.Now.AddDays(-10), role);
+
+                Assert.AreEqual(_pilotId, MemberAccess.FormerMember(request)?.PilotId, role);
+                Assert.IsTrue(Names(request).CanSee(ClubFlight()), role);
+                var recent = ClubFlight();
+                recent.Date = DateTime.Today;
+                Assert.IsFalse(Names(request).CanSee(recent), role);
+                Assert.IsFalse(MemberAccess.CanSeeFlightLists(request), role);
+                TestCleanup();
+                TestInitialize();
+            }
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Former_instructor_is_a_former_member_like_others()
+        {
+            var request = RequestFor(DateTime.Now.AddDays(-10));
+            using (var db = new FlightContext())
+            {
+                db.Pilots.Find(_pilotId).InstructorId = "TEST-1";
+                db.SaveChanges();
+            }
+
+            Assert.IsTrue(Names(request).CanSee(ClubFlight()));
+            var recent = ClubFlight();
+            recent.Date = DateTime.Today;
+            Assert.IsFalse(Names(request).CanSee(recent));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Former_member_without_a_confirmed_address_sees_nothing()
+        {
+            var request = RequestFor(DateTime.Now.AddDays(-10), change: u => u.EmailConfirmed = false);
+
+            Assert.IsNull(MemberAccess.FormerMember(request));
+            Assert.IsFalse(Names(request).CanSee(ClubFlight()));
+            Assert.IsFalse(Names(request).CanSee(ClubFlight(_pilotId)));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Former_member_with_an_sms_account_sees_nothing()
+        {
+            var number = "+0000" + _tag.Substring(0, 6);
+            var request = RequestFor(DateTime.Now.AddDays(-10), change: u =>
+            {
+                u.UserName = number;
+                u.Email = SmsAccount.AddressFor(number);
+            });
+            Assert.IsNull(MemberAccess.FormerMember(request));
+            Assert.IsFalse(Names(request).CanSee(ClubFlight(_pilotId)));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Former_member_with_an_sms_account_whose_user_name_was_replaced_sees_nothing()
+        {
+            var request = RequestFor(DateTime.Now.AddDays(-10), change: u =>
+            {
+                u.UserName = u.Email = "1" + u.Email;
+                u.PhoneNumber = "+0000000001";
+                u.PhoneNumberConfirmed = true;
+            });
+            Assert.IsNull(MemberAccess.FormerMember(request));
+            Assert.IsFalse(Names(request).CanSee(ClubFlight(_pilotId)));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Active_pilot_with_an_sms_account_sees_names()
+        {
+            var number = "+0000" + _tag.Substring(0, 6);
+            var request = RequestFor(null, change: u =>
+            {
+                u.UserName = number;
+                u.Email = SmsAccount.AddressFor(number);
+            });
+            Assert.AreEqual("Test colleague", Names(request).Name(ClubFlight().Pilot, ClubFlight()));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Account_without_a_pilot_sees_no_names()
+        {
+            var request = RequestFor(null, linked: false);
+
+            Assert.IsNull(MemberAccess.FormerMember(request));
+            Assert.AreEqual("N.N", Names(request).Name(ClubFlight().Pilot, ClubFlight()));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Administrator_linked_to_a_former_pilot_sees_names_of_any_date()
+        {
+            var request = RequestFor(DateTime.Now.AddDays(-10), role: "Administrator");
+            var recent = ClubFlight();
+            recent.Date = DateTime.Today;
+
+            Assert.IsTrue(Names(request).CanSee(recent));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Active_member_is_not_a_former_member()
+        {
+            Assert.IsNull(MemberAccess.FormerMember(RequestFor(DateTime.Now.AddDays(10))));
         }
     }
 }

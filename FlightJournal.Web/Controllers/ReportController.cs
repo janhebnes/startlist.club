@@ -19,6 +19,7 @@ namespace FlightJournal.Web.Controllers
         /// <param name="date"></param>
         /// <param name="club"></param>
         /// <returns></returns>
+        [NoCacheWhenSignedIn]
         public ActionResult Index(DateTime? date, string club = null)
         {
             // URL information can be reviewed using RouteData.Values["date"]
@@ -38,7 +39,8 @@ namespace FlightJournal.Web.Controllers
                         var rptYear = new ReportViewModel();
                         rptYear.Date = new DateTime(year, 1, 1);
                         rptYear.FormattedDate = rptYear.Date.ToString("yyyy");
-                        rptYear.Load(ReportDataLoader.LoadFlights(this.db, ReportPeriod.ForYear(year), clubFilter, excludeDeleted: true), clubFilter);
+                        rptYear.Period = ReportPeriod.ForYear(year);
+                        rptYear.Load(ReportDataLoader.LoadFlights(this.db, rptYear.Period, clubFilter, excludeDeleted: true), clubFilter);
 
                         return this.View("year", rptYear);
                     }
@@ -59,7 +61,8 @@ namespace FlightJournal.Web.Controllers
                     throw new ArgumentException(string.Format("Invalid date input in url: {0}", raw));
                 }
 
-                rptMonth.Load(ReportDataLoader.LoadFlights(this.db, ReportPeriod.ForMonth(rptMonth.Date.Year, rptMonth.Date.Month), clubFilter, excludeDeleted: true), clubFilter);
+                rptMonth.Period = ReportPeriod.ForMonth(rptMonth.Date.Year, rptMonth.Date.Month);
+                rptMonth.Load(ReportDataLoader.LoadFlights(this.db, rptMonth.Period, clubFilter, excludeDeleted: true), clubFilter);
 
                 return this.View("month", rptMonth);
             }
@@ -83,7 +86,8 @@ namespace FlightJournal.Web.Controllers
             rpt.FormattedDate = rpt.Date.ToShortDateString();
 
             // Allow f.Deleted != null
-            rpt.Load(ReportDataLoader.LoadFlights(this.db, ReportPeriod.ForDay(rpt.Date), clubFilter, excludeDeleted: false), clubFilter);
+            rpt.Period = ReportPeriod.ForDay(rpt.Date);
+            rpt.Load(ReportDataLoader.LoadFlights(this.db, rpt.Period, clubFilter, excludeDeleted: false), clubFilter);
 
             return this.View(rpt);
         }

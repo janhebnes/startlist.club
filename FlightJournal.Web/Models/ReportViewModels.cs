@@ -6,11 +6,41 @@ using System.Linq;
 
 namespace FlightJournal.Web.Models
 {
+    public enum ReportSeat { Front, Back }
+
+    /// <summary>A row in a report table with one row per pilot.</summary>
+    public sealed class ReportPilotRow
+    {
+        public ReportPilotRow(string name, IReadOnlyList<Flight> flights)
+        {
+            Name = name;
+            Flights = flights;
+        }
+
+        /// <summary>As the viewer may see it, see <see cref="ReportNames"/>.</summary>
+        public string Name { get; }
+
+        public IReadOnlyList<Flight> Flights { get; }
+
+        /// <summary>The first flight's; the same for all flights in the logbook tables.</summary>
+        public Plane Plane => Flights[0].Plane;
+
+        /// <summary>The first flight's; the same for all flights in the logbook tables.</summary>
+        public StartType StartType => Flights[0].StartType;
+
+        public int Starts => Flights.Sum(f => f.LandingCount);
+    }
+
     public class ReportViewModel
     {
+        private ReportClubFilter _club = ReportClubFilter.Unfiltered;
+
         public DateTime Date { get; set; }
 
         public string FormattedDate { get; set; }
+
+        /// <summary>The days the report covers.</summary>
+        public ReportPeriod Period { get; set; }
 
         public IReadOnlyDictionary<DateTime, int> AvailableDates { get; set; }
 
@@ -28,6 +58,8 @@ namespace FlightJournal.Web.Models
         /// </summary>
         public void Load(List<Flight> flights, ReportClubFilter club)
         {
+            _club = club;
+
             Flights = flights;
 
             ClubFlights = flights.Where(club.IsClubFlight).ToList();
@@ -44,6 +76,50 @@ namespace FlightJournal.Web.Models
                 .Select(g => g.First())
                 .OrderBy(d => d.Name)
                 .ToList();
+        }
+
+        /// <summary>One row per pilot in the seat.</summary>
+        public List<ReportPilotRow> PilotTable(ReportNames names, ReportSeat seat)
+        {
+            return Rows(names, seat,
+                flights => flights.OrderBy(f => InSeat(f, seat).Name),
+                f => InSeat(f, seat).PilotId,
+                rows => rows.OrderByDescending(r => r.Starts));
+        }
+
+        /// <summary>One row per pilot in the seat, plane and start type.</summary>
+        public List<ReportPilotRow> LogbookTable(ReportNames names, ReportSeat seat, bool planeFirst)
+        {
+            return Rows(names, seat,
+                flights => planeFirst
+                    ? flights.OrderBy(f => f.Plane.RenderName).ThenBy(f => InSeat(f, seat).Name)
+                    : flights.OrderBy(f => InSeat(f, seat).Name).ThenBy(f => f.Plane.RenderName),
+                f => new { InSeat(f, seat).PilotId, f.Plane.PlaneId, f.StartType.StartTypeId },
+                rows => planeFirst
+                    ? rows.OrderBy(r => r.Plane.RenderName).ThenByDescending(r => r.Starts)
+                    : rows.OrderByDescending(r => r.Starts));
+        }
+
+        /// <summary>
+        /// The rows sorted by name, or by number of starts when a name is hidden, so the order says nothing about the names.
+        /// </summary>
+        private List<ReportPilotRow> Rows<TKey>(ReportNames names, ReportSeat seat, Func<IEnumerable<Flight>, IEnumerable<Flight>> byName,
+            Func<Flight, TKey> row, Func<IEnumerable<ReportPilotRow>, IEnumerable<ReportPilotRow>> byStarts)
+        {
+            var clubId = _club.ClubId;
+            var lastDay = Period?.EndExclusive.AddDays(-1) ?? DateTime.MaxValue;
+            var flights = ClubFlights.Where(f => f.Deleted == null && InSeat(f, seat) != null).ToList();
+
+            var allShown = flights.All(f => names.CanSeeRow(InSeat(f, seat), clubId, lastDay));
+            var rows = (allShown ? byName(flights) : flights)
+                .GroupBy(row)
+                .Select(g => new ReportPilotRow(names.RowName(InSeat(g.First(), seat), clubId, lastDay), g.ToList()));
+            return (allShown ? rows : byStarts(rows)).ToList();
+        }
+
+        private static Pilot InSeat(Flight flight, ReportSeat seat)
+        {
+            return seat == ReportSeat.Front ? flight.Pilot : flight.PilotBackseat;
         }
 
         /// <summary>The number of distinct people in either seat of the club flights matching <paramref name="where"/>.</summary>
