@@ -1,4 +1,4 @@
-﻿@model IEnumerable<FlightJournal.Web.Models.FlightVersionHistory>
+﻿@model FlightJournal.Web.Models.ChangeLogPage
 @helper TruncateDate(DateTime input)
 {
     if (input.Year == DateTime.Today.Year)
@@ -59,7 +59,7 @@
             </tr>
         </thead>
         <tbody>
-            @foreach (var item in Model)
+            @foreach (var item in Model.Changes)
             {
 
                 <tr>
@@ -141,7 +141,10 @@
 <p>
     <a href="javascript:window.history.back();" class="btn btn-default">@_("Back")</a>
 
-    @Html.ActionLink(_("Change history"), "History", new { skip = ViewBag.Skip + 100 }, new { @class = "btn btn-default" })
+    @if (Model.HasOlder)
+    {
+        @Html.ActionLink(_("Change history"), "History", new { skip = Model.Skip + Model.Take, take = Model.Take, locationid = Model.LocationId }, new { @class = "btn btn-default" })
+    }
 </p>
 @section scripts
 {
