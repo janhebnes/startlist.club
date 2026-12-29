@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using FlightJournal.Web.Models;
+using FlightJournal.Web.Validators;
 using Microsoft.AspNet.Identity;
 using Microsoft.AspNet.Identity.EntityFramework;
 using Microsoft.AspNet.Identity.Owin;
@@ -310,22 +311,6 @@ namespace FlightJournal.Tests.Integration
             Assert.IsNotNull(_app.Visitor(), "The code still works");
         }
 
-        [TestMethod]
-        [TestCategory("Integration")]
-        public void Sms_account_without_a_confirmed_number_is_not_signed_in()
-        {
-            var user = SmsAccount();
-            user.PhoneNumber = null;
-            user.PhoneNumberConfirmed = false;
-            user.EmailConfirmed = false;
-            var id = Add(user);
-
-            AssertCodeIsNotSkipped();
-
-            var offered = _app.Request((context, manager, helper) => manager.GetValidTwoFactorProvidersAsync(id));
-            Assert.AreEqual(0, offered.Count, "No code can be sent: " + string.Join(", ", offered));
-        }
-
         private void RememberBrowser(string userId)
         {
             _app.Request((context, manager, helper) =>
@@ -393,7 +378,357 @@ namespace FlightJournal.Tests.Integration
             Assert.AreEqual("", string.Join(", ", VisitorRoles()));
         }
 
+        // ---- The code goes to the number the account signs in with
+
+        private string OtherNumber => "+4501" + _number.Substring(5);
+
+        private ApplicationUser Stored(string userId)
+        {
+            using (var db = new ApplicationDbContext())
+                return db.Users.Single(u => u.Id == userId);
+        }
+
+        /// <summary>A code made for the number stored on the account, by the library without the app's own rules.</summary>
+        private static string CodeForStoredNumber(string userId)
+        {
+            using (var db = new ApplicationDbContext())
+            {
+                var manager = new UserManager<ApplicationUser>(new UserStore<ApplicationUser>(db));
+                manager.RegisterTwoFactorProvider("PhoneCode", new PhoneNumberTokenProvider<ApplicationUser>());
+                return manager.GenerateTwoFactorToken(userId, "PhoneCode");
+            }
+        }
+
+        private IdentityResult ChangeNumber(string userId, string number)
+        {
+            // As /Manage/AddPhoneNumber and /Manage/VerifyPhoneNumber do
+            return _app.Request(async (context, manager, helper) =>
+                await manager.ChangePhoneNumberAsync(userId, number, await manager.GenerateChangePhoneNumberTokenAsync(userId, number)));
+        }
+
+        private IdentityResult RemoveNumber(string userId)
+        {
+            return _app.Request((context, manager, helper) => manager.SetPhoneNumberAsync(userId, null));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Code_goes_to_the_user_name_when_another_number_is_stored()
+        {
+            var user = SmsAccount();
+            user.PhoneNumber = OtherNumber;
+            var id = Add(user);
+
+            SignInBySms();
+
+            Assert.AreEqual(id, _app.Visitor().Identity.GetUserId());
+            Assert.IsFalse(_app.Sms.Any(m => m.Destination == OtherNumber));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Code_made_for_another_stored_number_is_refused()
+        {
+            var user = SmsAccount();
+            user.PhoneNumber = OtherNumber;
+            var id = Add(user);
+            _app.TypeNumber(_number);
+
+            Assert.AreEqual(SignInStatus.Failure, _app.TypeCode("PhoneCode", CodeForStoredNumber(id)));
+            Assert.IsNull(_app.Visitor());
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Sms_account_without_a_stored_number_signs_in_with_the_code()
+        {
+            var user = SmsAccount();
+            user.PhoneNumber = null;
+            user.PhoneNumberConfirmed = false;
+            var id = Add(user);
+
+            var offered = _app.Request((context, manager, helper) => manager.GetValidTwoFactorProvidersAsync(id));
+            CollectionAssert.AreEqual(new[] { "PhoneCode" }, offered.ToArray());
+            SignInBySms();
+
+            Assert.IsNotNull(_app.Visitor());
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Sms_account_with_an_unconfirmed_number_signs_in_with_the_code()
+        {
+            var user = SmsAccount();
+            user.PhoneNumberConfirmed = false;
+            var id = Add(user);
+
+            var offered = _app.Request((context, manager, helper) => manager.GetValidTwoFactorProvidersAsync(id));
+            CollectionAssert.AreEqual(new[] { "PhoneCode" }, offered.ToArray());
+            SignInBySms();
+
+            Assert.IsNotNull(_app.Visitor());
+        }
+
+        private void AssertNumberIsKept(ApplicationUser user, Func<string, IdentityResult> change)
+        {
+            var id = Add(user);
+            var before = Stored(id);
+
+            Assert.IsFalse(change(id).Succeeded);
+
+            var after = Stored(id);
+            Assert.AreEqual(before.UserName, after.UserName);
+            Assert.AreEqual(before.PhoneNumber, after.PhoneNumber);
+            Assert.AreEqual(before.PhoneNumberConfirmed, after.PhoneNumberConfirmed);
+            Assert.AreEqual(before.SecurityStamp, after.SecurityStamp);
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Sms_account_can_not_add_a_number()
+        {
+            var user = SmsAccount();
+            user.PhoneNumber = null;
+            user.PhoneNumberConfirmed = false;
+
+            AssertNumberIsKept(user, id => ChangeNumber(id, OtherNumber));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Sms_account_can_not_change_its_number()
+        {
+            AssertNumberIsKept(SmsAccount(), id => ChangeNumber(id, OtherNumber));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Sms_account_can_not_remove_its_number()
+        {
+            AssertNumberIsKept(SmsAccount(), RemoveNumber);
+        }
+
+        private IdentityResult AddPassword(string userId)
+        {
+            // As /Manage/SetPassword does
+            return _app.Request((context, manager, helper) => manager.AddPasswordAsync(userId, Password));
+        }
+
+        private IdentityResult AddLogin(string userId)
+        {
+            // As /Manage/LinkLoginCallback does
+            return _app.Request((context, manager, helper) => manager.AddLoginAsync(userId, new UserLoginInfo("Test", _tag)));
+        }
+
+        private void AssertSignInIsKept(ApplicationUser user, Func<string, IdentityResult> change)
+        {
+            var id = Add(user, Roles);
+            var before = Stored(id);
+
+            var result = change(id);
+
+            Assert.IsFalse(result.Succeeded);
+            StringAssert.Contains(result.Errors.Single(), "signs in by SMS");
+            var after = Stored(id);
+            Assert.AreEqual(before.PhoneNumber, after.PhoneNumber);
+            Assert.AreEqual(before.PhoneNumberConfirmed, after.PhoneNumberConfirmed);
+            Assert.AreEqual(before.PasswordHash, after.PasswordHash);
+            Assert.AreEqual(before.SecurityStamp, after.SecurityStamp);
+            using (var db = new ApplicationDbContext())
+                Assert.AreEqual(0, db.Users.Single(u => u.Id == id).Logins.Count);
+            // The pages build a new identity after a change
+            var identity = _app.Request(async (context, manager, helper) => await (await manager.FindByIdAsync(id)).GenerateUserIdentityAsync(manager));
+            Assert.AreEqual(0, identity.FindAll(identity.RoleClaimType).Count(), "No role");
+        }
+
+        private string NumberWithAnotherLastDigit => _number.Substring(0, _number.Length - 1) + (_number.EndsWith("1") ? "2" : "1");
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Saved_sms_account_can_not_remove_its_number()
+        {
+            AssertSignInIsKept(SavedSmsAccount(), RemoveNumber);
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Saved_sms_account_can_not_change_its_number()
+        {
+            AssertSignInIsKept(SavedSmsAccount(), id => ChangeNumber(id, NumberWithAnotherLastDigit));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Sms_account_can_not_get_a_password()
+        {
+            AssertSignInIsKept(SmsAccount(), AddPassword);
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Saved_sms_account_can_not_get_a_password()
+        {
+            AssertSignInIsKept(SavedSmsAccount(), AddPassword);
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Sms_account_can_not_get_an_external_login()
+        {
+            AssertSignInIsKept(SmsAccount(), AddLogin);
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Saved_sms_account_can_not_get_an_external_login()
+        {
+            AssertSignInIsKept(SavedSmsAccount(), AddLogin);
+        }
+
+        /// <summary>The number is the one a new account stores, which is where its codes have been sent until now.</summary>
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Code_goes_to_the_same_number_however_it_is_typed()
+        {
+            foreach (var typed in new[] { _number, "00" + _number.Substring(1), _number.Insert(3, " ").Insert(6, " ") })
+            {
+                _app = new SignInApp();
+                // As AccountController does before the sign-in
+                _app.TypeNumber(MobilNumberValidator.ParseMobilNumber(typed));
+                Assert.IsTrue(_app.AskForCode("PhoneCode"));
+
+                using (var db = new ApplicationDbContext())
+                    Assert.AreEqual(db.Users.Single(u => u.UserName == _number).PhoneNumber, _app.Sms.Single().Destination, typed);
+                Assert.AreEqual(_number, _app.Sms.Single().Destination, typed);
+            }
+        }
+
         // ---- E-mail accounts are unchanged
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Email_account_adds_changes_and_removes_its_number()
+        {
+            var email = $"member.{_tag}@example.invalid";
+            var user = EmailAccount();
+            user.PhoneNumber = null;
+            user.PhoneNumberConfirmed = false;
+            var id = Add(user);
+
+            // Added, then changed: each time the code goes to the new number and signs in
+            foreach (var number in new[] { _number, OtherNumber })
+            {
+                Assert.IsTrue(ChangeNumber(id, number).Succeeded);
+                Assert.AreEqual(number, Stored(id).PhoneNumber);
+                Assert.IsTrue(Stored(id).PhoneNumberConfirmed);
+
+                _app = new SignInApp();
+                Assert.AreEqual(SignInStatus.RequiresTwoFactorAuthentication, _app.TypePassword(email, Password));
+                Assert.IsTrue(_app.AskForCode("PhoneCode"));
+                Assert.AreEqual(number, _app.Sms.Single().Destination);
+                Assert.AreEqual(SignInStatus.Success, _app.TypeCode("PhoneCode", SignInApp.CodeIn(_app.Sms.Single())));
+                Assert.AreEqual(id, _app.Visitor().Identity.GetUserId());
+            }
+
+            Assert.IsTrue(RemoveNumber(id).Succeeded);
+            Assert.IsNull(Stored(id).PhoneNumber);
+            Assert.IsFalse(Stored(id).PhoneNumberConfirmed);
+            var offered = _app.Request((context, manager, helper) => manager.GetValidTwoFactorProvidersAsync(id));
+            CollectionAssert.AreEqual(new[] { "EmailCode" }, offered.ToArray());
+        }
+
+        /// <summary>As "Forgot password" creates it for a pilot without an account: no password yet, and an empty number.</summary>
+        private ApplicationUser AccountFromForgotPassword()
+        {
+            // An address that starts with a digit is the closest to an SMS account
+            var email = _number.Last() + "member." + _tag + "@example.invalid";
+            return new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, PhoneNumber = "" };
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Account_from_forgot_password_can_get_password_login_and_number()
+        {
+            var id = Add(AccountFromForgotPassword(), Roles);
+            // The link in the mail
+            var reset = _app.Request(async (context, manager, helper) =>
+                await manager.ResetPasswordAsync(id, await manager.GeneratePasswordResetTokenAsync(id), Password));
+            Assert.IsTrue(reset.Succeeded, string.Join(" ", reset.Errors));
+            Assert.IsTrue(AddLogin(id).Succeeded);
+            Assert.IsTrue(ChangeNumber(id, _number).Succeeded);
+
+            Assert.AreEqual(SignInStatus.Success, _app.TypePassword(Stored(id).UserName, Password));
+            CollectionAssert.AreEqual(Roles, VisitorRoles());
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Email_account_without_a_password_can_set_one()
+        {
+            var id = Add(AccountFromForgotPassword());
+
+            Assert.IsTrue(AddPassword(id).Succeeded);
+            Assert.IsNotNull(Stored(id).PasswordHash);
+        }
+
+        private SignInStatus SignInExternally()
+        {
+            return _app.Request((context, manager, helper) => helper.ExternalSignIn(
+                new ExternalLoginInfo { Login = new UserLoginInfo("Test", _tag) }, false));
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void New_external_account_signs_in()
+        {
+            var email = $"external.{_tag}@example.invalid";
+            // As AccountController.ExternalLoginConfirmation does, followed by the link in the mail
+            var id = _app.Request(async (context, manager, helper) =>
+            {
+                var user = new ApplicationUser { UserName = email, Email = email };
+                Assert.IsTrue((await manager.CreateAsync(user)).Succeeded);
+                return user.Id;
+            });
+            _userIds.Add(id);
+            Assert.IsTrue(AddLogin(id).Succeeded);
+            Assert.AreEqual(SignInStatus.UnConfirmed, SignInExternally());
+            using (var db = new ApplicationDbContext())
+            {
+                db.Users.Single(u => u.Id == id).EmailConfirmed = true;
+                db.SaveChanges();
+            }
+
+            Assert.AreEqual(SignInStatus.Success, SignInExternally());
+            Assert.AreEqual(id, _app.Visitor().Identity.GetUserId());
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void External_sign_in_with_a_second_factor_needs_the_code()
+        {
+            var id = Add(EmailAccount(), Roles);
+            Assert.IsTrue(AddLogin(id).Succeeded);
+
+            Assert.AreEqual(SignInStatus.RequiresTwoFactorAuthentication, SignInExternally());
+            Assert.IsNull(_app.Visitor());
+            Assert.IsTrue(_app.AskForCode("PhoneCode"));
+            Assert.AreEqual(SignInStatus.Success, _app.TypeCode("PhoneCode", SignInApp.CodeIn(_app.Sms.Single())));
+
+            CollectionAssert.AreEqual(Roles, VisitorRoles());
+        }
+
+        [TestMethod]
+        [TestCategory("Integration")]
+        public void Email_account_with_an_unconfirmed_number_is_not_offered_the_sms_code()
+        {
+            var user = EmailAccount();
+            user.PhoneNumberConfirmed = false;
+            var id = Add(user);
+
+            var offered = _app.Request((context, manager, helper) => manager.GetValidTwoFactorProvidersAsync(id));
+
+            CollectionAssert.AreEqual(new[] { "EmailCode" }, offered.ToArray());
+        }
 
         [TestMethod]
         [TestCategory("Integration")]

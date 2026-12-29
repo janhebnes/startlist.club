@@ -21,13 +21,19 @@ namespace FlightJournal.Web.Models
             return number.TrimStart('+') + AddressDomain;
         }
 
+        /// <summary>The user name is the phone number the account signs in with, and the only number its codes go to.</summary>
+        public static bool HasNumberAsUserName(ApplicationUser user)
+        {
+            var userName = user?.UserName ?? "";
+            return userName.StartsWith("+", StringComparison.Ordinal) && !userName.Contains("@");
+        }
+
         public static bool Is(ApplicationUser user)
         {
             if (user == null)
                 return false;
 
-            var userName = user.UserName ?? "";
-            if (userName.StartsWith("+", StringComparison.Ordinal) && !userName.Contains("@"))
+            if (HasNumberAsUserName(user))
                 return true;
 
             var email = user.Email ?? "";

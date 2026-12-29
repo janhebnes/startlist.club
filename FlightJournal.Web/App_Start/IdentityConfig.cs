@@ -88,6 +88,50 @@ namespace FlightJournal.Web.Models
         }
 
         /// <summary>
+        /// The number codes are sent to, made for and checked against. For an account that signs in with a number it is always
+        /// that number, whatever else is stored.
+        /// </summary>
+        public override async Task<string> GetPhoneNumberAsync(string userId)
+        {
+            var user = await FindByIdAsync(userId);
+            return SmsAccount.HasNumberAsUserName(user) ? user.UserName : await base.GetPhoneNumberAsync(userId);
+        }
+
+        /// <summary>The right code proves that the person has the number the account signs in with.</summary>
+        public override async Task<bool> IsPhoneNumberConfirmedAsync(string userId)
+        {
+            return SmsAccount.HasNumberAsUserName(await FindByIdAsync(userId)) || await base.IsPhoneNumberConfirmedAsync(userId);
+        }
+
+        // An SMS account keeps its number and gets no other way to sign in. Otherwise it would no longer be recognised as one.
+
+        public override async Task<IdentityResult> ChangePhoneNumberAsync(string userId, string phoneNumber, string token)
+        {
+            return SmsAccount.Is(await FindByIdAsync(userId)) ? SignInIsFixed() : await base.ChangePhoneNumberAsync(userId, phoneNumber, token);
+        }
+
+        public override async Task<IdentityResult> SetPhoneNumberAsync(string userId, string phoneNumber)
+        {
+            return SmsAccount.Is(await FindByIdAsync(userId)) ? SignInIsFixed() : await base.SetPhoneNumberAsync(userId, phoneNumber);
+        }
+
+        public override async Task<IdentityResult> AddPasswordAsync(string userId, string password)
+        {
+            return SmsAccount.Is(await FindByIdAsync(userId)) ? SignInIsFixed() : await base.AddPasswordAsync(userId, password);
+        }
+
+        public override async Task<IdentityResult> AddLoginAsync(string userId, UserLoginInfo login)
+        {
+            return SmsAccount.Is(await FindByIdAsync(userId)) ? SignInIsFixed() : await base.AddLoginAsync(userId, login);
+        }
+
+        /// <summary>Shown on the page for a password. The other pages have their own text.</summary>
+        private static IdentityResult SignInIsFixed()
+        {
+            return IdentityResult.Failed("This account signs in by SMS. Its phone number can't be changed, and it can't have a password or another login.");
+        }
+
+        /// <summary>
         /// All mail to an account goes through here, codes included. An SMS account has no address of its own, so nothing is sent.
         /// </summary>
         public override async Task SendEmailAsync(string userId, string subject, string body)
@@ -409,9 +453,9 @@ namespace FlightJournal.Web.Models
 
             // An SMS account has no password, so the code is never skipped
             if (SmsAccount.Is(user) ||
-                validTwoFactorProviders.Any() &&
-                await UserManager.GetTwoFactorEnabledAsync(user.Id) &&
-                !await AuthenticationManager.TwoFactorBrowserRememberedAsync(user.Id))
+                (validTwoFactorProviders.Any() &&
+                 await UserManager.GetTwoFactorEnabledAsync(user.Id) &&
+                 !await AuthenticationManager.TwoFactorBrowserRememberedAsync(user.Id)))
             {
                 var identity = new ClaimsIdentity(DefaultAuthenticationTypes.TwoFactorCookie);
                 identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, user.Id));
