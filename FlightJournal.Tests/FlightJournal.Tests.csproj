@@ -210,6 +210,7 @@
     <Compile Include="Filters\ValidateJsonAntiForgeryTokenAttributeTest.cs" />
     <Compile Include="Models\TrainingDataPolicyTest.cs" />
     <Compile Include="Controllers\FlightControllerEditAuthorizationTest.cs" />
+    <Compile Include="Controllers\UsersAdminControllerSecurityTest.cs" />
     <Compile Include="Models\ClubRoleOverviewTest.cs" />
     <Compile Include="Integration\ClubRoleOverviewLoadTest.cs" />
     <Compile Include="Models\FlightEditPolicyTest.cs" />
