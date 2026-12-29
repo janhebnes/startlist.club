@@ -225,7 +225,9 @@
     <Compile Include="Controllers\UsersAdminControllerSecurityTest.cs" />
     <Compile Include="Models\ClubRoleOverviewTest.cs" />
     <Compile Include="Integration\ClubRoleOverviewLoadTest.cs" />
+    <Compile Include="Controllers\ManageControllerPilotLinkTest.cs" />
     <Compile Include="Models\FlightEditPolicyTest.cs" />
+    <Compile Include="Models\PilotLinkPolicyTest.cs" />
     <Compile Include="Controllers\LanguageControllerTest.cs" />
     <Compile Include="Integration\AvailableDatesCacheTest.cs" />
     <Compile Include="Integration\DemoTrainingSeederTest.cs" />
