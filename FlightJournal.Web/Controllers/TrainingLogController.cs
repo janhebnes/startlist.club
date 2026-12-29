@@ -204,22 +204,19 @@ namespace FlightJournal.Web.Controllers
                 var annotation = db.TrainingFlightAnnotations.FirstOrDefault(x => x.FlightId == f.FlightId);
                // var weather = annotation?.Weather != null ? $"{annotation.Weather.WindDirection.WindDirectionItem}­&deg; {annotation.Weather.WindSpeed.WindSpeedItem}kn " : "";
                 var phases = db.CommentaryTypes.OrderBy(x => x.DisplayOrder).ToList();
-                var phaseComments = new Dictionary<string, IEnumerable<HtmlString>>();
+                var phaseComments = new Dictionary<string, IEnumerable<string>>();
                 foreach (var p in phases)
                 {
                     var annotationsForThisPhase = 
                         annotation?.TrainingFlightAnnotationCommentCommentTypes
                         .Where(x => x.CommentaryTypeId == p.CommentaryTypeId)
-                        .Select(y => new HtmlString(y.Commentary.Comment)).ToList();
+                        .Select(y => y.Commentary.Comment).ToList();
                     if(!annotationsForThisPhase.IsNullOrEmpty())
                         phaseComments.Add(p.CType, annotationsForThisPhase);   
                 }
 
                 var instructor = ae.FirstOrDefault(x => x.Instructor != null)?.Instructor;
                 var instructorNameAndClub = instructor != null ? $"{instructor.Name} ({instructor.Club.ShortName})" : "";
-                var allComments = new List<string>();
-                allComments.Add(annotation?.Note);
-                allComments.AddRange(phaseComments.Select(x => $"{x.Key}: {string.Join(", ", x.Value)}"));
                 var exercisesLong = ae
                     .OrderBy(x => x.Lesson.DisplayOrder)
                     .ThenBy(x => x.Exercise.DisplayOrder)
@@ -244,7 +241,7 @@ namespace FlightJournal.Web.Controllers
                     ExercisesFull = string.Join(", ", exercisesLong), 
                     ExercisesShort = string.Join(", ", exercisesShort),
                     Manouvres = string.Join(", ", annotation?.Manouvres.Select(x => $"<i class='{x.IconCssClass}'></i>{new HtmlString(x.ManouvreItem)}") ?? Enumerable.Empty<string>()),
-                    Note = string.Join(" - ", allComments.Where(x => !x.IsNullOrEmpty())),
+                    Note = TrainingNoteHtml.Format(annotation?.Note, phaseComments, ", "),
                 };
                 model.Flights.Add(m);
             }
@@ -315,7 +312,7 @@ namespace FlightJournal.Web.Controllers
         public string ExercisesShort { get; set; }
         public string Airfield { get; set; }
         public string Manouvres { get; set; }
-        public string Note { get; set; }
+        public IHtmlString Note { get; set; }
         public int LandingCount { get; set; }
     }
 

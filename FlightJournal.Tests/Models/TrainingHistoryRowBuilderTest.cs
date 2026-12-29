@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Web;
 using FlightJournal.Web.Models.Training;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -132,7 +133,31 @@ namespace FlightJournal.Tests.Models
                     new PhaseCommentRow { FlightId = FlightId, AnnotationId = 7, PhaseId = 1, PhaseCType = "Launch", PhaseDisplayOrder = 1, CommentaryId = 2, Comment = "Early" }
                 });
 
-            Assert.AreEqual("Test note - Launch: Early,Late - Landing: Long", row.Note);
+            Assert.AreEqual("Test note - Launch: Early,Late - Landing: Long", row.Note.ToString());
+        }
+
+        [TestMethod]
+        public void Note_is_encoded_exactly_once()
+        {
+            const string note = "<b>Øvelse</b> & 'let' vind på Åsen";
+
+            var row = BuildOne(
+                new[] { Exercise(1, 10, "Lesson A", 1, "Ex 1", 1) },
+                new[] { new AnnotationRow { FlightId = FlightId, AnnotationId = 7, Note = note } });
+
+            Assert.IsFalse(row.Note.ToString().Contains("<"), row.Note.ToString());
+            Assert.AreEqual(note, HttpUtility.HtmlDecode(row.Note.ToString()));
+        }
+
+        [TestMethod]
+        public void Pilot_name_is_left_as_typed_for_the_view_to_encode()
+        {
+            var flight = Flight();
+            flight.PilotName = "<b>Test</b> & O'Ærø";
+
+            var row = BuildOne(new[] { Exercise(1, 10, "Lesson A", 1, "Ex 1", 1) }, flight: flight);
+
+            Assert.AreEqual("<b>Test</b> & O'Ærø (S1)", row.FrontSeatOccupant);
         }
 
         [TestMethod]
@@ -148,7 +173,7 @@ namespace FlightJournal.Tests.Models
                 new[] { new PhaseCommentRow { FlightId = FlightId, AnnotationId = 9, PhaseId = 1, PhaseCType = "Launch", PhaseDisplayOrder = 1, CommentaryId = 1, Comment = "Ignored" } },
                 new[] { new ManoeuvreRow { FlightId = FlightId, AnnotationId = 9, ManouvreId = 1, IconCssClass = "fa-x", ManouvreItem = "Ignored" } });
 
-            Assert.AreEqual("First", row.Note);
+            Assert.AreEqual("First", row.Note.ToString());
             Assert.AreEqual("", row.Manouvres);
         }
 
@@ -172,7 +197,7 @@ namespace FlightJournal.Tests.Models
         {
             var row = BuildOne(new[] { Exercise(1, 10, "Lesson A", 1, "Ex 1", 1) });
 
-            Assert.AreEqual("", row.Note);
+            Assert.AreEqual("", row.Note.ToString());
             Assert.AreEqual("", row.Manouvres);
         }
 

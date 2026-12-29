@@ -214,7 +214,7 @@
             var canvas = $("#chartmodal").find(".scatterChartDate");
             var description = canvas.data("description");
             canvas.height(window.innerHeight * 0.7);
-            $("#chartmodal").find(".modal-title").html(description);
+            $("#chartmodal").find(".modal-title").text(description);
             $("#chartmodal").modal();
             drawScatterDateChart(canvas, null, moment(), onDataPointClick);
         }

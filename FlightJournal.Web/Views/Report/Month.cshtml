@@ -88,7 +88,7 @@
                     @if (clubTotalFlights != totalTotalFlights)
                     {
                         var title = _("Other planes from/to {0}", Request.Club().Location.Name);
-                        @Html.Raw(string.Format("<span title='{1}'>({0})</span>", totalTotalFlights - clubTotalFlights, title))
+                        <span title="@title">(@(totalTotalFlights - clubTotalFlights))</span>
                     }
                 </td>
                 @foreach (var date in dates)
@@ -102,7 +102,7 @@
                         @if (clubFlights != totalFlights)
                         {
                             var title = _("Other planes from/to {0}", Request.Club().Location.Name);
-                            @Html.Raw(string.Format("<span title='{1}'>({0})</span>", totalFlights - clubFlights, title))
+                            <span title="@title">(@(totalFlights - clubFlights))</span>
                         }
                     </td>
                 }
@@ -455,7 +455,7 @@
         <p>
             @foreach (var club in Model.Clubs)
             {
-                <a href="@Path.Combine(root, club.Key.ShortName, Model.Date.ToString("yyyy-MM"))" class="btn btn-primary">@Html.Raw(_("{0} {1} take-offs {2} hours", club.Key.Name, club.Sum(f => f.LandingCount), club.ToList().Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal()))</a>
+                <a href="@Path.Combine(root, club.Key.ShortName, Model.Date.ToString("yyyy-MM"))" class="btn btn-primary">@(_("{0} {1} take-offs {2} hours", club.Key.Name, club.Sum(f => f.LandingCount), club.ToList().Sum(f => f.Duration.Ticks).TotalHoursWithMinutesAsDecimal()))</a>
             }
         </p>
     }

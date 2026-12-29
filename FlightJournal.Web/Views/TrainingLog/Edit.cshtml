@@ -319,10 +319,10 @@
 
 @foreach (var lesson in Model.TrainingProgram.Lessons)
 {
-    <div class="lessondescription" id="EX_@lesson.Id" data-header="@lesson.ShortName" data-description="@Html.Raw(mkd.Transform(lesson.Description))" data-precondition="@Html.Raw(mkd.Transform(lesson.Precondition))"></div>
+    <div class="lessondescription" id="EX_@lesson.Id" data-header="@lesson.ShortName" data-description="@mkd.Transform(lesson.Description)" data-precondition="@mkd.Transform(lesson.Precondition)"></div>
     foreach (var exercise in lesson.Exercises)
     {
-        <div class="exercisedescription" id="PEX_@exercise.Id" data-header="@exercise.Description" data-description="@Html.Raw(mkd.Transform(exercise.LongDescription))"></div>
+        <div class="exercisedescription" id="PEX_@exercise.Id" data-header="@exercise.Description" data-description="@mkd.Transform(exercise.LongDescription)"></div>
     }
 }
 
@@ -544,7 +544,7 @@
             var precondition = info.data("precondition");
             var title = info.data("header");
             if (descr && descr.length) {
-                $("#exercisemodaltitle").html(title);
+                $("#exercisemodaltitle").text(title);
                 $("#exercise-description").html(descr);
                 $("#exercise-precondition").html(precondition ? precondition : "");
                 if (precondition)

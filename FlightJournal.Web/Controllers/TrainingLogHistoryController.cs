@@ -444,7 +444,7 @@ namespace FlightJournal.Web.Controllers
         public bool IsCurrentClubPilots { get; set; }
         public DateTime Date { get; set; }
         public int LandingCount { get; set; }
-        public string Note { get; set; }
+        public IHtmlString Note { get; set; }
     }
 
     /// <summary>
