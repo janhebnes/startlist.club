@@ -62,6 +62,20 @@ namespace FlightJournal.Web.Controllers
         }
 
         //
+        // GET: /UsersAdmin/ClubManagers
+        /// <summary>
+        /// All club managers and editors, with an e-mail list for writing to them. Read only.
+        /// </summary>
+        public ActionResult ClubManagers()
+        {
+            using (var accounts = new ApplicationDbContext())
+            using (var flights = new FlightContext())
+            {
+                return View(ClubRoleOverview.Load(accounts, flights, DateTime.Now));
+            }
+        }
+
+        //
         // GET: /Users/Details/5
         public async Task<ActionResult> Details(string id)
         {
